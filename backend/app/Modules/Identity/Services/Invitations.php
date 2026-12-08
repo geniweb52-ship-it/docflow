@@ -27,8 +27,7 @@ class Invitations
      */
     public function send(User $user): bool
     {
-        $token = $this->broker()->createToken($user);
-        $url = config('docflow.frontend_url').'/invitation?'.http_build_query(['email' => $user->email, 'token' => $token]);
+        $url = $this->link($user);
 
         try {
             $user->notify(new UserInvitation($url));
@@ -39,6 +38,14 @@ class Invitations
 
             return false;
         }
+    }
+
+    /** Crée un nouveau jeton (l'ancien lien cesse de fonctionner) et renvoie le lien d'invitation, sans l'envoyer. */
+    public function link(User $user): string
+    {
+        $token = $this->broker()->createToken($user);
+
+        return config('docflow.frontend_url').'/invitation?'.http_build_query(['email' => $user->email, 'token' => $token]);
     }
 
     /** Compte invité correspondant au lien, ou null si le lien est invalide, expiré ou déjà utilisé. */

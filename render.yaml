@@ -1,0 +1,59 @@
+# Blueprint Render : API DocFlow (Docker) + PostgreSQL. Le frontend est déployé à part sur Vercel.
+# Valeurs « sync: false » : à saisir dans le tableau de bord Render lors de la création (jamais dans Git).
+services:
+  - type: web
+    name: docflow-api
+    runtime: docker
+    dockerfilePath: ./docker/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: DocFlow
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false            # php artisan key:generate --show  (valeur « base64:… »)
+      - key: APP_URL
+        sync: false            # adresse Vercel, ex. https://docflow.vercel.app
+      - key: DOCFLOW_FRONTEND_URL
+        sync: false            # même adresse Vercel (liens des courriels d'invitation)
+      - key: SANCTUM_STATEFUL_DOMAINS
+        sync: false            # domaine Vercel sans https://, ex. docflow.vercel.app
+      - key: DOCFLOW_FIRST_ADMIN_EMAIL
+        sync: false            # courriel du premier administrateur
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: SESSION_DRIVER
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: docflow-db
+          property: connectionString
+      - key: MAIL_MAILER
+        value: log
+      - key: DOCFLOW_OCR_DRIVER
+        value: ocrmypdf
+      # Pas d'antivirus ClamAV sur Render : fichiers acceptés sans analyse (journalisé). Démonstration seulement.
+      - key: DOCFLOW_AV_DRIVER
+        value: none
+      # Vercel relaie les envois : morceaux de 4 Mo
+      - key: DOCFLOW_UPLOAD_CHUNK_SIZE
+        value: "4194304"
+
+databases:
+  - name: docflow-db
+    databaseName: docflow
+    user: docflow

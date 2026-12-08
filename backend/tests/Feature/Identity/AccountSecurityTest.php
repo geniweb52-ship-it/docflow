@@ -1,11 +1,11 @@
 <?php
 
 use App\Modules\Audit\Models\AuditEvent;
+use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Notifications\AccountLocked;
 use App\Modules\Identity\Notifications\InactiveAccountsToReview;
 use App\Modules\Identity\Notifications\UnusualLogin;
 use App\Modules\Identity\Services\LoginAnomalies;
-use App\Modules\Identity\Models\User;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;

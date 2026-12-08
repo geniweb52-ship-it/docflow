@@ -1,0 +1,10 @@
+**/.env
+**/.env.*
+!backend/.env.example
+backend/vendor
+backend/storage/app/*
+backend/storage/logs/*
+backend/storage/framework/*/*
+**/node_modules
+frontend/dist
+.git

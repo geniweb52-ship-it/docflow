@@ -7,6 +7,12 @@ return [
     /* Refus des mots de passe compromis (Have I Been Pwned, k-anonymat). Désactivé en test et hors ligne. */
     'password_check_breaches' => (bool) env('DOCFLOW_PASSWORD_CHECK_BREACHES', true),
 
+    /*
+     * Proxys de confiance (TLS terminé en amont : Render, Vercel, nginx) : « * » ou adresses séparées par des virgules.
+     * Vide : aucun, l'API est appelée directement. Ne mettre « * » que si l'API n'est joignable qu'à travers le proxy.
+     */
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
     /* Libellé du site affiché sur le tableau de bord. */
     'site_label' => env('DOCFLOW_SITE_LABEL', 'Siège DCS'),
 

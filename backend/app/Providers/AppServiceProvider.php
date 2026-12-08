@@ -18,6 +18,7 @@ use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -38,6 +39,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // Erreurs de développement visibles : attributs inconnus, chargements paresseux en boucle
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Derrière un proxy TLS (Render, Vercel) : schéma HTTPS et adresse du client lus dans les en-têtes X-Forwarded-*
+        $proxies = (string) config('docflow.trusted_proxies');
+        if ($proxies !== '') {
+            TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
 
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(AuditEvent::class, AuditEventPolicy::class);
