@@ -1,0 +1,5 @@
+# Fichiers locaux, jamais versionnés
+.env
+*.log
+**/.claude/settings.local.json
+*.tsbuildinfo

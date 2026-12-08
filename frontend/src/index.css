@@ -1,0 +1,193 @@
+@import 'tailwindcss';
+
+/*
+ * Charte graphique DCS DocFlow. Aucune autre couleur n'est autorisée.
+ * Tailwind v4 : les jetons sont déclarés ici (équivalent de theme.extend.colors).
+ */
+@theme {
+  /* Palette Tailwind par défaut désactivée : seules les couleurs de la charte existent. */
+  --color-*: initial;
+  --shadow-*: initial;
+
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Neutres */
+  --color-ink: #16181d;
+  --color-ink-2: #3a3e45;
+  --color-ink-3: #5b5f66;
+  --color-ink-4: #6b6f76;
+  --color-line-strong: #d6d3cc;
+  --color-line: #e4e2dc;
+  --color-line-soft: #eeece7;
+  --color-paper: #f6f5f2;
+  --color-paper-hover: #efede8;
+  --color-paper-menu: #fbfaf8;
+  --color-paper-surface: #ffffff;
+
+  /* Accent unique */
+  --color-brand: #1d4e89;
+  --color-brand-dark: #143a68;
+  --color-brand-soft: #e9eef5;
+  --color-brand-ring: #e2eaf4;
+  --color-brand-scan: #7fa6d9;
+
+  /* Statuts : texte foncé sur fond clair, toujours avec un libellé */
+  --color-success: #1e6b45;
+  --color-success-soft: #e6f2ec;
+  --color-warning: #7a4300;
+  --color-warning-soft: #fbf1e1;
+  --color-danger: #8f2a21;
+  --color-danger-soft: #fbeae8;
+  --color-mark: #fde9a8;
+
+  /* Blanc = surface ; noir pur interdit */
+  --color-white: #ffffff;
+  --color-black: #16181d;
+
+  /* Rayons : badges 4 px, boutons et champs 6 px, cartes 8 px */
+  --radius-sm: 4px;
+  --radius: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Seuls les menus déroulants et les modales ont une ombre, très légère */
+  --shadow-overlay: 0 1px 2px rgb(22 24 29 / 0.06), 0 8px 24px rgb(22 24 29 / 0.08);
+
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-meta: 12.5px;
+  --text-meta--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-card: 15px;
+  --text-card--line-height: 22px;
+  --text-title: 26px;
+  --text-title--line-height: 32px;
+  --text-kpi: 28px;
+  --text-kpi--line-height: 34px;
+}
+
+/* Variables shadcn/ui alignées sur la charte (composants ajoutés plus tard via la CLI). */
+:root {
+  --background: #f6f5f2;
+  --foreground: #16181d;
+  --card: #ffffff;
+  --card-foreground: #16181d;
+  --popover: #ffffff;
+  --popover-foreground: #16181d;
+  --primary: #1d4e89;
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: #16181d;
+  --muted: #efede8;
+  --muted-foreground: #5b5f66;
+  --accent: #e9eef5;
+  --accent-foreground: #143a68;
+  --destructive: #8f2a21;
+  --destructive-foreground: #ffffff;
+  --border: #e4e2dc;
+  --input: #d6d3cc;
+  --ring: #e2eaf4;
+  --radius: 0.5rem;
+  --sidebar: #fbfaf8;
+  --sidebar-foreground: #3a3e45;
+  --sidebar-accent: #e9eef5;
+  --sidebar-accent-foreground: #143a68;
+  --sidebar-border: #e4e2dc;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper text-sm text-ink font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-ink;
+  }
+  /* Tous les chiffres des tableaux alignés */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Icônes Lucide : trait 1.8 partout */
+  svg.lucide {
+    stroke-width: 1.8;
+  }
+  /* Focus visible (WCAG 2.2 AA) : contour bleu + anneau brand-ring de 3 px */
+  :focus-visible {
+    outline: 1.5px solid var(--color-brand);
+    outline-offset: 1px;
+    box-shadow: 0 0 0 3px var(--color-brand-ring);
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+  ::selection {
+    background: var(--color-brand-soft);
+    color: var(--color-ink);
+  }
+}
+
+/* Références techniques : IBM Plex Mono 500, 12.5 px */
+@utility ref {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+
+/* Intitulés de section : majuscules, 11-12 px, semi-gras, ink-4 */
+@utility eyebrow {
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-4);
+}
+
+/* Anneau de focus des champs */
+@utility field-focus {
+  &:focus {
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 3px var(--color-brand-ring);
+    outline: none;
+  }
+}
+
+/* Page de connexion : apparition douce et léger recul de la photo (désactivés si prefers-reduced-motion) */
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes login-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Barre de chargement globale (LoadingBar) : un segment qui glisse de gauche à droite */
+@keyframes loading-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}

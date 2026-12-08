@@ -1,0 +1,125 @@
+# Intégration continue DocFlow (CDC §7.1) : lint, types, tests, audits de dépendances, secrets.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: docflow_test
+          POSTGRES_USER: docflow
+          POSTGRES_PASSWORD: docflow
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U docflow -d docflow_test"
+          --health-interval 5s --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: docflow
+      DB_PASSWORD: docflow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, intl, zip, gd, bcmath
+          coverage: pcov
+      - run: composer install --no-interaction --prefer-dist
+      - name: Extensions PostgreSQL
+        run: PGPASSWORD=docflow psql -h 127.0.0.1 -U docflow -d docflow_test -c "CREATE EXTENSION IF NOT EXISTS ltree; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Style (Pint)
+        run: vendor/bin/pint --test
+      - name: Analyse statique (PHPStan niveau 6)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - name: Tests (Pest)
+        run: vendor/bin/pest --coverage
+      - name: Audit des dépendances
+        run: composer audit
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high
+
+  # Parcours bout en bout : le frontend n'a pas d'API simulée, Playwright démarre l'API Laravel sur une base dédiée
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: docflow_e2e
+          POSTGRES_USER: docflow
+          POSTGRES_PASSWORD: docflow
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U docflow -d docflow_e2e"
+          --health-interval 5s --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: docflow
+      DB_PASSWORD: docflow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, intl, zip, gd, bcmath
+      - name: Backend
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist && cp .env.example .env && php artisan key:generate
+      - name: Extensions PostgreSQL
+        run: PGPASSWORD=docflow psql -h 127.0.0.1 -U docflow -d docflow_e2e -c "CREATE EXTENSION IF NOT EXISTS ltree; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend
+        working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Parcours E2E (API Laravel)
+        working-directory: frontend
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: frontend/test-results
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

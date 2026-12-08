@@ -1,0 +1,10 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    # Niveau exigé par le cahier des charges (CDC §7.1)
+    level: 6
+    paths:
+        - app
+        - database
+        - routes
