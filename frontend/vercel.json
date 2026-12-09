@@ -4,8 +4,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://docflow-api.onrender.com/api/:path*" },
-    { "source": "/sanctum/:path*", "destination": "https://docflow-api.onrender.com/sanctum/:path*" },
+    { "source": "/api/:path*", "destination": "https://docflow-api-ae3e.onrender.com/api/:path*" },
+    { "source": "/sanctum/:path*", "destination": "https://docflow-api-ae3e.onrender.com/sanctum/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
