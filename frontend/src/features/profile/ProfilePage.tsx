@@ -40,7 +40,7 @@ export default function ProfilePage() {
             <span className="flex size-16 items-center justify-center rounded-full bg-paper-hover text-xl font-semibold text-ink-2" aria-hidden>
               {initials(me.name)}
             </span>
-            <dl className="grid flex-1 grid-cols-[9rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+            <dl className="grid min-w-0 flex-1 basis-64 grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-y-2 max-sm:[&_dd]:mb-2 max-sm:[&_dd]:break-words">
               <dt className="text-ink-3">Nom</dt>
               <dd className="font-medium">{me.name}</dd>
               <dt className="text-ink-3">Identifiant</dt>

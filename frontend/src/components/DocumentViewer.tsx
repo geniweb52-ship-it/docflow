@@ -113,7 +113,7 @@ function PdfView({ url, title, onDownload }: { url: string; title: string; onDow
         <Button variant="ghost" size="icon" aria-label={t('viewer.previousPage')} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
           <ChevronLeft />
         </Button>
-        <span className="text-sm tabular-nums">
+        <span className="text-sm whitespace-nowrap tabular-nums">
           {page} / {doc?.numPages ?? '…'}
         </span>
         <Button variant="ghost" size="icon" aria-label={t('viewer.nextPage')} disabled={!doc || page >= doc.numPages} onClick={() => setPage((p) => p + 1)}>

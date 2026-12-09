@@ -35,7 +35,7 @@ export function EmptyState({ children }: { children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 py-10 text-center text-sm text-ink-3">
       <Inbox className="size-5" aria-hidden />
-      {children ?? t('common.empty')}
+      <div className="max-w-prose px-4">{children ?? t('common.empty')}</div>
     </div>
   )
 }
