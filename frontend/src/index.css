@@ -12,25 +12,33 @@
   --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* Neutres */
-  --color-ink: #16181d;
-  --color-ink-2: #3a3e45;
-  --color-ink-3: #5b5f66;
-  --color-ink-4: #6b6f76;
-  --color-line-strong: #d6d3cc;
-  --color-line: #e4e2dc;
-  --color-line-soft: #eeece7;
-  --color-paper: #f6f5f2;
-  --color-paper-hover: #efede8;
-  --color-paper-menu: #fbfaf8;
+  /* Neutres (gris bleutés) */
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
+  --color-ink-3: #556070;
+  --color-ink-4: #646e7e;
+  --color-line-strong: #d3dae5;
+  --color-line: #e2e8f0;
+  --color-line-soft: #edf1f6;
+  --color-paper: #f3f6fa;
+  --color-paper-hover: #edf1f7;
+  --color-paper-menu: #f9fafc;
   --color-paper-surface: #ffffff;
 
   /* Accent unique */
-  --color-brand: #1d4e89;
-  --color-brand-dark: #143a68;
-  --color-brand-soft: #e9eef5;
-  --color-brand-ring: #e2eaf4;
-  --color-brand-scan: #7fa6d9;
+  --color-brand: #2457c5;
+  --color-brand-dark: #1b45a0;
+  --color-brand-soft: #e8effc;
+  --color-brand-ring: #d4e1fa;
+  --color-brand-scan: #7ea3ec;
+
+  /* Barre latérale sombre */
+  --color-nav: #0b2551;
+  --color-nav-hover: #143468;
+  --color-nav-active: #2457c5;
+  --color-nav-line: #1c3a6e;
+  --color-nav-ink: #d3ddef;
+  --color-nav-muted: #93a6c9;
 
   /* Statuts : texte foncé sur fond clair, toujours avec un libellé */
   --color-success: #1e6b45;
@@ -45,14 +53,17 @@
   --color-white: #ffffff;
   --color-black: #16181d;
 
-  /* Rayons : badges 4 px, boutons et champs 6 px, cartes 8 px */
-  --radius-sm: 4px;
-  --radius: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  /* Rayons : badges en pastille, boutons et champs 8 px, cartes 12 px */
+  --radius-sm: 6px;
+  --radius: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
-  /* Seuls les menus déroulants et les modales ont une ombre, très légère */
-  --shadow-overlay: 0 1px 2px rgb(22 24 29 / 0.06), 0 8px 24px rgb(22 24 29 / 0.08);
+  /* Ombres douces : cartes posées sur le fond, menus et modales au-dessus */
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 8px rgb(15 23 42 / 0.04);
+  --shadow-button: 0 1px 2px rgb(15 23 42 / 0.12);
+  --shadow-overlay: 0 2px 4px rgb(15 23 42 / 0.06), 0 12px 32px rgb(15 23 42 / 0.12);
 
   --text-xs: 12px;
   --text-xs--line-height: 16px;
@@ -70,31 +81,31 @@
 
 /* Variables shadcn/ui alignées sur la charte (composants ajoutés plus tard via la CLI). */
 :root {
-  --background: #f6f5f2;
-  --foreground: #16181d;
+  --background: #f3f6fa;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #16181d;
+  --card-foreground: #0f172a;
   --popover: #ffffff;
-  --popover-foreground: #16181d;
-  --primary: #1d4e89;
+  --popover-foreground: #0f172a;
+  --primary: #2457c5;
   --primary-foreground: #ffffff;
   --secondary: #ffffff;
-  --secondary-foreground: #16181d;
-  --muted: #efede8;
-  --muted-foreground: #5b5f66;
-  --accent: #e9eef5;
-  --accent-foreground: #143a68;
+  --secondary-foreground: #0f172a;
+  --muted: #edf1f7;
+  --muted-foreground: #556070;
+  --accent: #e8effc;
+  --accent-foreground: #1b45a0;
   --destructive: #8f2a21;
   --destructive-foreground: #ffffff;
-  --border: #e4e2dc;
-  --input: #d6d3cc;
-  --ring: #e2eaf4;
-  --radius: 0.5rem;
-  --sidebar: #fbfaf8;
-  --sidebar-foreground: #3a3e45;
-  --sidebar-accent: #e9eef5;
-  --sidebar-accent-foreground: #143a68;
-  --sidebar-border: #e4e2dc;
+  --border: #e2e8f0;
+  --input: #d3dae5;
+  --ring: #d4e1fa;
+  --radius: 0.75rem;
+  --sidebar: #0f1c36;
+  --sidebar-foreground: #c9d2e3;
+  --sidebar-accent: #243a66;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #22314f;
 }
 
 @layer base {

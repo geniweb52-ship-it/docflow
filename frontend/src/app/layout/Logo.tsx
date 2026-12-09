@@ -6,7 +6,7 @@ export function LogoMark({ className, inverted = false }: { className?: string; 
       aria-hidden
       className={cn(
         'flex size-9 shrink-0 items-center justify-center rounded-lg',
-        inverted ? 'bg-paper text-ink' : 'bg-ink text-paper',
+        inverted ? 'bg-paper text-ink' : 'bg-gradient-to-br from-brand-scan to-brand text-white shadow-button',
         className,
       )}
     >

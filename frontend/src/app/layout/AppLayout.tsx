@@ -51,7 +51,7 @@ export function AppLayout({ me }: { me: Me }) {
       {/* Barre latérale (bureau) */}
       <aside
         className={cn(
-          'sticky top-0 hidden h-dvh shrink-0 border-r border-line transition-[width] lg:block',
+          'sticky top-0 hidden h-dvh shrink-0 transition-[width] lg:block',
           collapsed ? 'w-[4.5rem]' : 'w-[232px]',
         )}
       >
@@ -62,7 +62,7 @@ export function AppLayout({ me }: { me: Me }) {
       <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-ink/30 lg:hidden" />
-          <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-[264px] max-w-[85vw] border-r border-line shadow-overlay lg:hidden">
+          <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-[264px] max-w-[85vw] shadow-overlay lg:hidden">
             <DialogPrimitive.Title className="sr-only">{t('nav.openMenu')}</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">{t('nav.main')}</DialogPrimitive.Description>
             <Sidebar me={me} onNavigate={() => setDrawerOpen(false)} onLogout={handleLogout} />

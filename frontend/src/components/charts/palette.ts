@@ -9,7 +9,7 @@ export const SERIES_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7f
 export const OTHER_COLOR = '#a3a6ac'
 
 /** Couleur d'axe, de grille et de texte secondaire (jetons ink/line de l'application). */
-export const AXIS = { text: '#5b5f66', grid: '#eeece7', line: '#e4e2dc', surface: '#ffffff' } as const
+export const AXIS = { text: '#556070', grid: '#edf1f6', line: '#e2e8f0', surface: '#ffffff', hover: '#edf1f7', label: '#334155' } as const
 
 /** Garde les `max - 1` premières catégories et regroupe le reste dans « Autres ». */
 export function foldOthers<T extends { label: string; count: number }>(rows: T[], max = SERIES_COLORS.length): { key: string; label: string; count: number }[] {

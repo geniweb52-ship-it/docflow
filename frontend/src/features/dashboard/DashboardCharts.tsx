@@ -6,7 +6,7 @@ import { Card, CardHeader } from '@/components/ui/card'
 import type { DashboardVolume } from '@/lib/api/types'
 import { formatNumber } from '@/lib/format'
 
-const BRAND = '#1d4e89'
+const BRAND = '#2457c5'
 
 /**
  * Répartition en anneau (≤ 6 parts, le reste regroupé dans « Autres ») : total au centre, légende texte avec
@@ -83,7 +83,7 @@ export function RankedBarsCard({ id, title, unit, rows }: { id: string; title: s
                 <XAxis type="number" hide />
                 <YAxis type="category" dataKey="label" width={112} tick={{ fill: AXIS.text, fontSize: 12 }} tickLine={false} axisLine={false} />
                 <Tooltip
-                  cursor={{ fill: '#efede8' }}
+                  cursor={{ fill: AXIS.hover }}
                   content={({ active, payload }) => {
                     const p = payload?.[0]
                     if (!active || !p) return null
@@ -91,7 +91,7 @@ export function RankedBarsCard({ id, title, unit, rows }: { id: string; title: s
                     return <ChartTooltipBox rows={[{ label: String(p.payload.label), value, color: BRAND, suffix: `· ${Math.round((value / total) * 100)} %` }]} />
                   }}
                 />
-                <Bar dataKey="count" fill={BRAND} radius={[0, 4, 4, 0]} maxBarSize={20} isAnimationActive={false} label={{ position: 'right', fill: '#3a3e45', fontSize: 12, formatter: (v: unknown) => formatNumber(Number(v)) }} />
+                <Bar dataKey="count" fill={BRAND} radius={[0, 4, 4, 0]} maxBarSize={20} isAnimationActive={false} label={{ position: 'right', fill: AXIS.label, fontSize: 12, formatter: (v: unknown) => formatNumber(Number(v)) }} />
               </BarChart>
             </ResponsiveContainer>
           </div>

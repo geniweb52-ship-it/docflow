@@ -147,7 +147,7 @@ export function DataTable<T extends RowData & { id: string }>({
               {table.getHeaderGroups().map((group) => (
                 <tr key={group.id}>
                   {selectable && (
-                    <th scope="col" className="w-10 border-b border-line pl-5">
+                    <th scope="col" className="w-10 border-b border-line bg-paper-menu pl-5">
                       <input
                         type="checkbox"
                         aria-label={t('table.selectAll')}
@@ -165,10 +165,10 @@ export function DataTable<T extends RowData & { id: string }>({
                         key={header.id}
                         scope="col"
                         aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
-                        className="border-b border-line px-5 py-2.5 text-left text-xs font-medium whitespace-nowrap text-ink-3"
+                        className="border-b border-line bg-paper-menu px-5 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.04em] whitespace-nowrap text-ink-3 uppercase"
                       >
                         {header.isPlaceholder ? null : canSort ? (
-                          <button type="button" onClick={header.column.getToggleSortingHandler()} className="inline-flex items-center gap-1 hover:text-ink">
+                          <button type="button" onClick={header.column.getToggleSortingHandler()} className="inline-flex items-center gap-1 tracking-[inherit] uppercase hover:text-ink">
                             <table.FlexRender header={header} />
                             {sorted === 'asc' ? <ArrowUp className="size-3" /> : sorted === 'desc' ? <ArrowDown className="size-3" /> : <ArrowUpDown className="size-3 opacity-40" />}
                           </button>
@@ -185,12 +185,12 @@ export function DataTable<T extends RowData & { id: string }>({
               {table.getRowModel().rows.map((row) => (
                 <tr key={row.id} className={cn('hover:bg-paper-hover', row.getIsSelected() && 'bg-brand-soft/50')}>
                   {selectable && (
-                    <td className="border-b border-line pl-5">
+                    <td className="border-b border-line-soft pl-5">
                       <input type="checkbox" aria-label={t('table.selectRow', { label: row.id })} className="size-4 accent-brand" checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} />
                     </td>
                   )}
                   {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="border-b border-line px-5 py-3 align-middle">
+                    <td key={cell.id} className="border-b border-line-soft px-5 py-3 align-middle">
                       <table.FlexRender cell={cell} />
                     </td>
                   ))}
