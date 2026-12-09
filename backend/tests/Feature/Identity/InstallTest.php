@@ -4,6 +4,7 @@ use App\Modules\Classification\Models\ConfidentialityLevel;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Support\AccessCatalog;
 use App\Modules\Organization\Models\Service;
+use Spatie\Permission\Models\Role;
 
 it('crée le premier administrateur invité, sans mot de passe, et affiche son lien d’invitation', function () {
     $this->artisan('docflow:install', ['--admin-email' => 'Admin@DCS.example', '--admin-name' => 'Awa Ndiaye'])
@@ -48,4 +49,15 @@ it('ne réécrit pas les services modifiés par l’administration', function ()
 it('refuse un courriel invalide', function () {
     $this->artisan('docflow:install', ['--admin-email' => 'pas-un-courriel'])->assertFailed();
     expect(User::query()->exists())->toBeFalse();
+});
+
+it('donne toutes les permissions à chaque rôle quand le mode démonstration est activé', function () {
+    config(['docflow.security.all_permissions' => true]);
+
+    $this->artisan('docflow:install')->assertSuccessful();
+
+    foreach (array_keys(AccessCatalog::ROLES) as $name) {
+        expect(Role::findByName($name)->permissions->pluck('name')->sort()->values()->all())
+            ->toBe(collect(AccessCatalog::PERMISSIONS)->sort()->values()->all());
+    }
 });

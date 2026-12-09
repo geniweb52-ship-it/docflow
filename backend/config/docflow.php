@@ -34,9 +34,12 @@ return [
     /*
      * Sécurité des comptes (CDC §9.1).
      * - new_device_days : une connexion depuis un navigateur + réseau pas revu depuis ce nombre de jours est signalée ;
-     * - inactive_days : un compte actif sans connexion depuis ce nombre de jours est proposé à la revue des comptes.
+     * - inactive_days : un compte actif sans connexion depuis ce nombre de jours est proposé à la revue des comptes ;
+     * - all_permissions : chaque rôle reçoit toutes les permissions (démonstration) ; les périmètres service/confidentialité
+     *   et la double authentification par rôle restent appliqués.
      */
     'security' => [
+        'all_permissions' => (bool) env('DOCFLOW_ALL_PERMISSIONS', false),
         'new_device_days' => (int) env('DOCFLOW_NEW_DEVICE_DAYS', 90),
         'inactive_days' => (int) env('DOCFLOW_INACTIVE_DAYS', 90),
     ],

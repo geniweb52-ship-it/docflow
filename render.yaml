@@ -50,6 +50,9 @@ services:
       # Pas d'antivirus ClamAV sur Render : fichiers acceptés sans analyse (journalisé). Démonstration seulement.
       - key: DOCFLOW_AV_DRIVER
         value: none
+      # Démonstration : tous les rôles ont toutes les permissions (mettre false pour revenir aux rôles du cahier des charges)
+      - key: DOCFLOW_ALL_PERMISSIONS
+        value: "true"
       # Vercel relaie les envois : morceaux de 4 Mo
       - key: DOCFLOW_UPLOAD_CHUNK_SIZE
         value: "4194304"
