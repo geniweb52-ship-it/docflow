@@ -1,12 +1,10 @@
-import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { ChartTooltipBox } from '@/components/charts/ChartTooltip'
 import { AXIS, foldOthers, OTHER_COLOR, SERIES_COLORS } from '@/components/charts/palette'
 import { EmptyState } from '@/components/QueryState'
 import { Card, CardHeader } from '@/components/ui/card'
 import type { DashboardVolume } from '@/lib/api/types'
 import { formatNumber } from '@/lib/format'
-
-const BRAND = '#2457c5'
 
 /**
  * Répartition en anneau (≤ 6 parts, le reste regroupé dans « Autres ») : total au centre, légende texte avec
@@ -57,48 +55,6 @@ export function DonutCard({ id, title, unit, rows }: { id: string; title: string
                 <span className="font-semibold text-ink tabular-nums">
                   {formatNumber(p.count)} <span className="font-normal text-ink-3">· {Math.round((p.count / total) * 100)} %</span>
                 </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </Card>
-  )
-}
-
-/** Barres horizontales classées, couleur de la marque (une seule mesure) : nom à gauche, valeur au bout, infobulle avec la part. */
-export function RankedBarsCard({ id, title, unit, rows }: { id: string; title: string; unit: string; rows: DashboardVolume[] }) {
-  const shown = rows.filter((r) => r.count > 0).sort((a, b) => b.count - a.count).slice(0, 8)
-  const total = rows.reduce((a, r) => a + r.count, 0)
-  return (
-    <Card aria-labelledby={`${id}-title`}>
-      <CardHeader titleId={`${id}-title`} title={title} action={<span className="text-meta whitespace-nowrap text-ink-3 tabular-nums">{formatNumber(total)} {unit}</span>} />
-      {total === 0 ? (
-        <EmptyState>Aucun élément dans votre périmètre.</EmptyState>
-      ) : (
-        <div className="px-3 pb-4">
-          <div style={{ height: shown.length * 36 + 8 }} aria-hidden>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={shown} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }} barCategoryGap={8}>
-                <XAxis type="number" hide />
-                <YAxis type="category" dataKey="label" width={112} tick={{ fill: AXIS.text, fontSize: 12 }} tickLine={false} axisLine={false} />
-                <Tooltip
-                  cursor={{ fill: AXIS.hover }}
-                  content={({ active, payload }) => {
-                    const p = payload?.[0]
-                    if (!active || !p) return null
-                    const value = Number(p.value ?? 0)
-                    return <ChartTooltipBox rows={[{ label: String(p.payload.label), value, color: BRAND, suffix: `· ${Math.round((value / total) * 100)} %` }]} />
-                  }}
-                />
-                <Bar dataKey="count" fill={BRAND} radius={[0, 4, 4, 0]} maxBarSize={20} isAnimationActive={false} label={{ position: 'right', fill: AXIS.label, fontSize: 12, formatter: (v: unknown) => formatNumber(Number(v)) }} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          <ul className="sr-only" aria-label={title}>
-            {shown.map((r) => (
-              <li key={r.key}>
-                {r.label} : {formatNumber(r.count)} {unit}
               </li>
             ))}
           </ul>

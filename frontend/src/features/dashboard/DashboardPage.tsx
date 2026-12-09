@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   Archive,
+  Bell,
   ArrowDownRight,
   ArrowLeftRight,
   ArrowRight,
@@ -27,19 +28,18 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Select } from '@/components/ui/input'
-import { Table, Td, Th } from '@/components/ui/table'
 import { useCan } from '@/features/auth/api'
 import { api } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { documentTypesQuery, servicesQuery } from '@/features/common/referentials'
 import { downloadFile } from '@/lib/api/files'
-import type { DashboardData, DashboardPeriod, DashboardStorageLine, DashboardVolume } from '@/lib/api/types'
+import type { DashboardData, DashboardPeriod } from '@/lib/api/types'
 import { formatBytes, formatDateTime, formatLongDate, formatNumber } from '@/lib/format'
 import { useUrlState } from '@/lib/useUrlState'
 import { cn } from '@/lib/utils'
 import { SERIES_COLORS } from '@/components/charts/palette'
 import { ActivityChart } from './ActivityChart'
-import { DonutCard, RankedBarsCard } from './DashboardCharts'
+import { DonutCard } from './DashboardCharts'
 import { type DashboardFilters, dashboardParams, dashboardQuery, PERIODS } from './api'
 
 export default function DashboardPage() {
@@ -135,7 +135,7 @@ function Dashboard({ data }: { data: DashboardData }) {
   const { kpis } = data
   return (
     <>
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicateurs clés">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Indicateurs clés">
         <Kpi accent={SERIES_COLORS[0]} icon={Archive} label="Boîtes archivées" value={kpis.boxes.value} delta={kpis.boxes.delta_pct} period={data.period.previous_label} />
         <Kpi accent={SERIES_COLORS[5]} icon={FolderOpen} label="Dossiers" value={kpis.folders.value} delta={kpis.folders.delta_pct} period={data.period.previous_label} />
         <Kpi
@@ -156,37 +156,27 @@ function Dashboard({ data }: { data: DashboardData }) {
         />
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-6">
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <Card aria-labelledby="activity-title">
-              <CardHeader titleId="activity-title" title="Activité documentaire" action={<span className="text-meta text-ink-3">{data.period.label}</span>} />
-              <div className="px-5 pb-4">
-                <ActivityChart data={data.activity_series} />
-              </div>
-            </Card>
-            <RankedBarsCard
-              id="services"
-              title="Répartition par service"
-              unit="éléments"
-              rows={data.by_service.map((r) => ({ key: r.service, label: r.service, count: r.count }))}
-            />
+      <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-3">
+        <Card aria-labelledby="activity-title" className="min-w-0 lg:col-span-2">
+          <CardHeader titleId="activity-title" title="Activité documentaire" action={<span className="text-meta text-ink-3">{data.period.label}</span>} />
+          <div className="px-4 pb-4 sm:px-5">
+            <ActivityChart data={data.activity_series} />
           </div>
-          <div className="grid gap-6 md:grid-cols-3">
-            <DonutCard id="types" title="Documents par type" unit="documents" rows={data.volumes.by_type} />
-            <DonutCard id="statuts" title="Documents par statut" unit="documents" rows={data.volumes.by_status} />
-            <BarList id="confidentialite" title="Par confidentialité" unit="éléments" rows={data.volumes.by_confidentiality} keepEmpty />
-          </div>
-          {data.storage && <Storage zones={data.storage} />}
+        </Card>
+        <DonutCard id="services" title="Répartition par service" unit="éléments" rows={data.by_service.map((r) => ({ key: r.service, label: r.service, count: r.count }))} />
+      </div>
+
+      <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
           <RecentActivity rows={data.recent} />
         </div>
-
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-4 sm:space-y-6">
           <Pending items={data.pending} />
-          <Overdue overdue={data.overdue} />
           {data.system && <SystemInfo system={data.system} />}
         </div>
       </div>
+
+      <Alerts overdue={data.overdue} pending={data.pending} />
     </>
   )
 }
@@ -212,12 +202,12 @@ function Kpi({
 }) {
   const up = (delta ?? 0) >= 0
   return (
-    <div className="rounded-lg border border-line border-b-[3px] bg-paper-surface px-5 py-4 shadow-card" style={{ borderBottomColor: accent }}>
+    <div className="min-w-0 rounded-lg border border-line border-b-[3px] bg-paper-surface px-4 py-3.5 shadow-card sm:px-5 sm:py-4" style={{ borderBottomColor: accent }}>
       <span className="flex size-10 items-center justify-center rounded-lg" style={{ background: `${accent}1a`, color: accent }} aria-hidden>
         <Icon className="size-5" />
       </span>
       <div className="mt-3 text-[13px] font-medium text-ink-2">{label}</div>
-      <div className="text-kpi font-semibold tabular-nums">{formatNumber(value)}</div>
+      <div className="text-2xl font-semibold tabular-nums sm:text-kpi">{formatNumber(value)}</div>
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ink-3">
         {delta !== undefined && delta !== null && (
           <span className={cn('inline-flex items-center gap-0.5 font-medium tabular-nums', up ? 'text-success' : 'text-danger')}>
@@ -235,119 +225,8 @@ function Kpi({
   )
 }
 
-/**
- * Répartition en barres classées, dans l'accent unique (pas d'anneau multicolore) : par service, type,
- * statut ou confidentialité. `keepEmpty` garde les lignes à zéro (échelle fixe, ex. niveaux de confidentialité).
- */
-function BarList({ id, title, unit, rows, keepEmpty = false }: { id: string; title: string; unit: string; rows: DashboardVolume[]; keepEmpty?: boolean }) {
-  const shown = keepEmpty ? rows : rows.filter((r) => r.count > 0)
-  const total = shown.reduce((a, r) => a + r.count, 0)
-  const max = Math.max(1, ...shown.map((r) => r.count))
-  return (
-    <Card aria-labelledby={`${id}-title`}>
-      <CardHeader
-        titleId={`${id}-title`}
-        title={title}
-        action={
-          <span className="text-meta text-ink-3 tabular-nums">
-            {formatNumber(total)} {unit}
-          </span>
-        }
-      />
-      {total === 0 ? (
-        <EmptyState>Aucun élément dans votre périmètre.</EmptyState>
-      ) : (
-        <ul className="space-y-3.5 px-5 pb-5" aria-label={title}>
-          {shown.map((r) => {
-            const share = total ? Math.round((r.count / total) * 100) : 0
-            return (
-              <li key={r.key} title={`${r.label} : ${formatNumber(r.count)} ${unit} (${share} %)`}>
-                <div className="flex items-baseline justify-between gap-3 text-[13px]">
-                  <span className="truncate text-ink-2">{r.label}</span>
-                  <span className="font-semibold text-ink tabular-nums">
-                    {formatNumber(r.count)} <span className="font-normal text-ink-3">· {share} %</span>
-                  </span>
-                </div>
-                <div className="mt-1.5 h-2 rounded-sm bg-paper-hover" aria-hidden>
-                  <div className="h-full rounded-sm bg-brand" style={{ width: `${(r.count / max) * 100}%` }} />
-                </div>
-                <span className="sr-only">
-                  {formatNumber(r.count)} {unit}, soit {share} % du total
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </Card>
-  )
-}
-
-/** Occupation du Store : une ligne par zone, le détail par rayonnage se déplie. */
-function Storage({ zones }: { zones: NonNullable<DashboardData['storage']> }) {
-  return (
-    <Card aria-labelledby="storage-title">
-      <CardHeader
-        titleId="storage-title"
-        title="Occupation du Store"
-        action={
-          <Link to="/archives/emplacements" className="inline-flex items-center gap-1 text-[13px] text-brand hover:text-brand-dark hover:underline">
-            Détail par tablette <ArrowRight className="size-3.5" aria-hidden />
-          </Link>
-        }
-      />
-      {zones.length === 0 ? (
-        <EmptyState>Aucun emplacement défini.</EmptyState>
-      ) : (
-        <ul className="border-t border-line-soft">
-          {zones.map((z) => (
-            <li key={z.id} className="border-b border-line-soft last:border-b-0">
-              <details className="group">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-5 py-2.5 hover:bg-paper-hover">
-                  <ChevronRight className="size-4 shrink-0 text-ink-3 transition-transform group-open:rotate-90" aria-hidden />
-                  <StorageLine line={z} strong />
-                </summary>
-                <ul className="pb-2 pl-12">
-                  {z.rows.map((r) => (
-                    <li key={r.id} className="flex items-center gap-3 py-1.5 pr-5">
-                      <StorageLine line={r} />
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  )
-}
-
-function StorageLine({ line, strong = false }: { line: DashboardStorageLine; strong?: boolean }) {
-  const pct = line.capacity ? Math.round((line.boxes / line.capacity) * 100) : null
-  const tone = pct === null ? 'bg-brand' : pct >= 90 ? 'bg-danger' : pct >= 80 ? 'bg-warning' : 'bg-brand'
-  return (
-    <>
-      <span className={cn('w-40 shrink-0 truncate text-[13px]', strong ? 'font-medium text-ink' : 'text-ink-2')}>{line.label}</span>
-      <span
-        className="h-2 min-w-16 flex-1 rounded-sm bg-paper-hover"
-        role="meter"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct ?? 0}
-        aria-label={`Remplissage de ${line.label}`}
-      >
-        <span className={cn('block h-full rounded-sm', tone)} style={{ width: `${Math.min(100, pct ?? 0)}%` }} />
-      </span>
-      <span className="w-12 shrink-0 text-right text-[13px] font-semibold tabular-nums">{pct === null ? '—' : `${pct} %`}</span>
-      <span className="w-44 shrink-0 text-right text-meta text-ink-3 tabular-nums max-sm:hidden">
-        {formatNumber(line.boxes)} boîtes{line.capacity ? ` / ${formatNumber(line.capacity)}` : ''} · {formatNumber(line.folders)} dossiers
-      </span>
-    </>
-  )
-}
-
-function Pending({ items }: { items: DashboardData['pending'] }) {
+function Pending({ items: all }: { items: DashboardData['pending'] }) {
+  const items = all.filter((i) => i.count > 0)
   const total = items.reduce((a, i) => a + i.count, 0)
   return (
     <Card aria-labelledby="pending-title">
@@ -379,33 +258,44 @@ function Pending({ items }: { items: DashboardData['pending'] }) {
   )
 }
 
-function Overdue({ overdue }: { overdue: DashboardData['overdue'] }) {
+/** Bandeau d'alertes : prêts en retard et échéances à traiter, avec relance des emprunteurs pour les valideurs. */
+function Alerts({ overdue, pending }: { overdue: DashboardData['overdue']; pending: DashboardData['pending'] }) {
   const canApprove = useCan('loan.approve')
   const remind = useMutation({
     mutationFn: () => api.post<{ data: { sent: number } }>('/loans/remind-overdue'),
     onSuccess: (r) => toast(`${r.data.sent} relance(s) envoyée(s) aux emprunteurs.`),
     onError: (e) => toast(errorMessage(e), 'error'),
   })
+  const items = [
+    ...(overdue.count > 0 ? [{ key: 'overdue', label: `${overdue.count} prêt(s) en retard${overdue.oldest_days !== null ? ` (le plus ancien : ${overdue.oldest_days} j)` : ''}`, href: overdue.href }] : []),
+    ...pending.filter((p) => p.count > 0).map((p) => ({ key: p.key, label: `${p.count} · ${p.label}`, href: p.href })),
+  ].slice(0, 4)
+  if (items.length === 0) return null
   return (
-    <Card aria-labelledby="overdue-title">
-      <CardHeader titleId="overdue-title" title="Prêts en retard" action={overdue.count > 0 ? <Badge tone="danger">Retard</Badge> : <Badge tone="success">À jour</Badge>} />
-      <div className="flex items-end justify-between gap-3 px-5 pb-4">
-        <div>
-          <div className={cn('text-kpi font-semibold tabular-nums', overdue.count > 0 ? 'text-danger' : 'text-ink')}>{overdue.count}</div>
-          <div className="text-meta text-ink-3">{overdue.count > 0 && overdue.oldest_days !== null ? `le plus ancien : ${overdue.oldest_days} jour(s) de retard` : 'aucun prêt en retard'}</div>
-        </div>
-        <Link to={overdue.href} className="inline-flex items-center gap-1 text-[13px] text-brand hover:text-brand-dark hover:underline">
-          Voir le détail <ArrowRight className="size-3.5" aria-hidden />
-        </Link>
+    <section aria-labelledby="alerts-title" className="mt-4 flex flex-col gap-3 rounded-lg border border-brand/20 bg-brand-soft px-4 py-3 sm:mt-6 sm:flex-row sm:items-center sm:px-5">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-white" aria-hidden>
+        <Bell className="size-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 id="alerts-title" className="text-sm font-semibold text-ink">
+          Alertes ({items.length})
+        </h2>
+        <ul className="mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-2">
+          {items.map((i) => (
+            <li key={i.key}>
+              <Link to={i.href} className="hover:text-brand hover:underline">
+                {i.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
       {canApprove && overdue.count > 0 && (
-        <div className="border-t border-line-soft px-5 py-3">
-          <Button variant="outline" size="sm" className="w-full" disabled={remind.isPending} onClick={() => remind.mutate()}>
-            Relancer les emprunteurs
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" disabled={remind.isPending} onClick={() => remind.mutate()}>
+          Relancer les emprunteurs
+        </Button>
       )}
-    </Card>
+    </section>
   )
 }
 
@@ -458,6 +348,9 @@ const OBJECT_ICONS: Record<string, LucideIcon> = {
   user: Settings,
 }
 
+const TONE_DOT: Record<string, string> = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger', primary: 'bg-brand', neutral: 'bg-ink-4' }
+
+/** Activité récente en frise : pastille selon le statut, heure, action, élément et auteur. */
 function RecentActivity({ rows }: { rows: DashboardData['recent'] }) {
   const canAudit = useCan('audit.view')
   return (
@@ -468,7 +361,7 @@ function RecentActivity({ rows }: { rows: DashboardData['recent'] }) {
         action={
           canAudit && (
             <Link to="/audit" className="inline-flex items-center gap-1 text-[13px] text-brand hover:text-brand-dark hover:underline">
-              Voir toute l’activité <ArrowRight className="size-3.5" aria-hidden />
+              Voir tout <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           )
         }
@@ -476,38 +369,32 @@ function RecentActivity({ rows }: { rows: DashboardData['recent'] }) {
       {rows.length === 0 ? (
         <EmptyState>Aucune activité récente.</EmptyState>
       ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th>Action</Th>
-              <Th>Élément</Th>
-              <Th>Utilisateur</Th>
-              <Th>Date</Th>
-              <Th>Statut</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const Icon = OBJECT_ICONS[r.object_type] ?? FileText
-              return (
-                <tr key={r.id} className="hover:bg-paper-hover">
-                  <Td className="py-2.5">
-                    <span className="flex min-w-44 items-center gap-2.5">
-                      <Icon className="size-4 shrink-0 text-ink-3" aria-hidden />
-                      {r.action_label}
-                    </span>
-                  </Td>
-                  <Td className="py-2.5">{r.element ? <span className="ref whitespace-nowrap">{r.element}</span> : <span className="text-ink-3">—</span>}</Td>
-                  <Td className="py-2.5 whitespace-nowrap">{r.actor}</Td>
-                  <Td className="py-2.5 whitespace-nowrap text-ink-2">{formatDateTime(r.occurred_at)}</Td>
-                  <Td className="py-2.5">
-                    <Badge tone={r.status.tone}>{r.status.label}</Badge>
-                  </Td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </Table>
+        <ol className="px-4 pb-4 sm:px-5">
+          {rows.map((r) => {
+            const Icon = OBJECT_ICONS[r.object_type] ?? FileText
+            return (
+              <li key={r.id} className="relative flex gap-3 pb-4 last:pb-0 before:absolute before:top-7 before:bottom-0 before:left-[15px] before:w-px before:bg-line last:before:hidden">
+                <span className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-paper-hover text-ink-2" aria-hidden>
+                  <Icon className="size-4" />
+                  <span className={cn('absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-paper-surface', TONE_DOT[r.status.tone] ?? 'bg-ink-4')} />
+                </span>
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="font-medium text-ink">{r.action_label}</span>
+                    <time dateTime={r.occurred_at} className="text-meta whitespace-nowrap text-ink-3">
+                      {formatDateTime(r.occurred_at)}
+                    </time>
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-3">
+                    {r.element && <span className="ref text-ink-2">{r.element}</span>}
+                    <span>par {r.actor}</span>
+                    <span className="sr-only">Statut : {r.status.label}</span>
+                  </div>
+                </div>
+              </li>
+            )
+          })}
+        </ol>
       )}
     </Card>
   )

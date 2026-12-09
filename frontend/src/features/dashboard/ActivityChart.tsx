@@ -52,13 +52,13 @@ export function ActivityChart({ data }: { data: Point[] }) {
                 aria-pressed={!off}
                 title={`${s.label} : ${s.help}`}
                 onClick={() => toggle(s.key)}
-                className={cn('w-full rounded-md border px-3 py-2 text-left transition-colors hover:bg-paper-hover', off ? 'border-line-soft opacity-50' : 'border-line')}
+                className={cn('w-full min-w-0 rounded-md border px-2.5 py-2 text-left sm:px-3 transition-colors hover:bg-paper-hover', off ? 'border-line-soft opacity-50' : 'border-line')}
               >
-                <span className="flex items-center gap-2 text-[13px] text-ink-2">
-                  <span className="h-1 w-3.5 rounded-full" style={{ background: s.color }} aria-hidden />
-                  {s.label}
+                <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink-2 sm:gap-2 sm:text-[13px]">
+                  <span className="h-1 w-3.5 shrink-0 rounded-full" style={{ background: s.color }} aria-hidden />
+                  <span className="truncate">{s.label}</span>
                 </span>
-                <span className="mt-0.5 block text-xl font-semibold text-ink tabular-nums">{formatNumber(totals[s.key])}</span>
+                <span className="mt-0.5 block text-lg font-semibold sm:text-xl text-ink tabular-nums">{formatNumber(totals[s.key])}</span>
               </button>
             </li>
           )

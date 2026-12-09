@@ -110,8 +110,8 @@ export function DataTable<T extends RowData & { id: string }>({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 px-5 pb-3">
-        <div className="flex flex-1 flex-wrap items-center gap-2">{toolbar}</div>
+      <div className="flex flex-wrap items-center gap-2 px-5 pb-3 max-sm:px-4">
+        <div className="flex flex-1 flex-wrap items-center gap-2 max-sm:grid max-sm:w-full max-sm:flex-none max-sm:grid-cols-2 max-sm:*:w-full max-sm:*:max-w-none max-sm:*:min-w-0 max-sm:*:first:col-span-2">{toolbar}</div>
         {hideable.length > 0 && (
           <Popover.Root>
             <Popover.Trigger asChild>
@@ -141,9 +141,10 @@ export function DataTable<T extends RowData & { id: string }>({
         <EmptyState>{emptyMessage}</EmptyState>
       ) : (
         <div className={cn('overflow-x-auto transition-opacity', dimmed && 'opacity-60')}>
-          <table className="w-full border-collapse text-sm">
+          {/* Sur téléphone, chaque ligne devient une carte : libellé de colonne à gauche, valeur à droite */}
+          <table className="w-full border-collapse text-sm max-md:block">
             <caption className="sr-only">{caption}</caption>
-            <thead>
+            <thead className="max-md:hidden">
               {table.getHeaderGroups().map((group) => (
                 <tr key={group.id}>
                   {selectable && (
@@ -181,16 +182,24 @@ export function DataTable<T extends RowData & { id: string }>({
                 </tr>
               ))}
             </thead>
-            <tbody>
+            <tbody className="max-md:block max-md:space-y-3 max-md:px-4 max-md:pb-4">
               {table.getRowModel().rows.map((row) => (
-                <tr key={row.id} className={cn('hover:bg-paper-hover', row.getIsSelected() && 'bg-brand-soft/50')}>
+                <tr key={row.id} className={cn('hover:bg-paper-hover max-md:relative max-md:block max-md:rounded-lg max-md:border max-md:border-line max-md:px-4 max-md:py-3 max-md:shadow-card', row.getIsSelected() && 'bg-brand-soft/50')}>
                   {selectable && (
-                    <td className="border-b border-line-soft pl-5">
+                    <td className="border-b border-line-soft pl-5 max-md:absolute max-md:top-3 max-md:right-4 max-md:border-0 max-md:p-0">
                       <input type="checkbox" aria-label={t('table.selectRow', { label: row.id })} className="size-4 accent-brand" checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} />
                     </td>
                   )}
-                  {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="border-b border-line-soft px-5 py-3 align-middle">
+                  {row.getVisibleCells().map((cell, index) => (
+                    <td
+                      key={cell.id}
+                      data-label={typeof cell.column.columnDef.header === 'string' ? cell.column.columnDef.header : ''}
+                      className={cn(
+                        'border-b border-line-soft px-5 py-3 align-middle',
+                        'max-md:flex max-md:min-h-8 max-md:items-center max-md:justify-between max-md:gap-4 max-md:border-0 max-md:px-0 max-md:py-1 max-md:text-right max-md:before:shrink-0 max-md:before:text-left max-md:before:text-[13px] max-md:before:text-ink-3 max-md:before:content-[attr(data-label)]',
+                        index === 0 && 'max-md:mb-1 max-md:justify-start max-md:pr-8 max-md:text-left max-md:font-medium max-md:before:hidden',
+                      )}
+                    >
                       <table.FlexRender cell={cell} />
                     </td>
                   ))}
