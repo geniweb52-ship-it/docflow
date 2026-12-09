@@ -61,3 +61,17 @@ it('donne toutes les permissions à chaque rôle quand le mode démonstration es
             ->toBe(collect(AccessCatalog::PERMISSIONS)->sort()->values()->all());
     }
 });
+
+it('réapplique l’accès complet aux comptes désignés, même déjà activés', function () {
+    $this->artisan('docflow:install', ['--admin-email' => 'admin@dcs.example'])->assertSuccessful();
+    $admin = User::query()->where('username', 'admin')->sole();
+    $admin->forceFill(['status' => User::STATUS_ACTIVE])->save();
+    $admin->syncRoles(['admin_fonctionnel']);
+    $admin->scopes()->delete();
+
+    config(['docflow.full_access_usernames' => ['admin']]);
+    $this->artisan('docflow:install')->expectsOutputToContain('Accès complet appliqué à « admin »')->assertSuccessful();
+
+    expect($admin->fresh()->hasRole('responsable_archives'))->toBeTrue()
+        ->and($admin->scopes()->count())->toBe(Service::query()->count());
+});

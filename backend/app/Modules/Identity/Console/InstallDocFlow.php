@@ -42,6 +42,12 @@ class InstallDocFlow extends Command
         }
         $this->call('db:seed', ['--class' => AccessSeeder::class, '--force' => true]);
 
+        // Comptes désignés par la configuration : accès complet réappliqué à chaque démarrage (rôles et périmètres)
+        foreach (User::query()->whereIn('username', config('docflow.full_access_usernames'))->get() as $user) {
+            $this->grantFullAccess($user);
+            $this->info("Accès complet appliqué à « {$user->username} ».");
+        }
+
         if (User::role('admin_fonctionnel')->where('status', User::STATUS_ACTIVE)->exists()) {
             $this->info('Un administrateur existe déjà.');
 

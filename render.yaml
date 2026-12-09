@@ -53,6 +53,9 @@ services:
       # Démonstration : tous les rôles ont toutes les permissions (mettre false pour revenir aux rôles du cahier des charges)
       - key: DOCFLOW_ALL_PERMISSIONS
         value: "true"
+      # Comptes qui reçoivent un accès complet (tous les rôles d'administration, tous les services) à chaque démarrage
+      - key: DOCFLOW_FULL_ACCESS_USERS
+        value: admin
       # Vercel relaie les envois : morceaux de 4 Mo
       - key: DOCFLOW_UPLOAD_CHUNK_SIZE
         value: "4194304"

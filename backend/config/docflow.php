@@ -44,6 +44,9 @@ return [
         'inactive_days' => (int) env('DOCFLOW_INACTIVE_DAYS', 90),
     ],
 
+    /* Identifiants de connexion qui reçoivent à chaque démarrage un accès complet : rôles d'administration et périmètre sur chaque service. */
+    'full_access_usernames' => array_values(array_filter(array_map('trim', explode(',', (string) env('DOCFLOW_FULL_ACCESS_USERS', ''))))),
+
     /* Validité du lien d'invitation d'un nouveau compte, en heures. */
     'invitation_ttl_hours' => (int) env('DOCFLOW_INVITATION_TTL_HOURS', 72),
 
