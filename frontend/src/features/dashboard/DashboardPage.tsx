@@ -38,6 +38,7 @@ import { formatBytes, formatDateTime, formatLongDate, formatNumber } from '@/lib
 import { useUrlState } from '@/lib/useUrlState'
 import { cn } from '@/lib/utils'
 import { ActivityChart } from './ActivityChart'
+import { DonutCard, RankedBarsCard } from './DashboardCharts'
 import { type DashboardFilters, dashboardParams, dashboardQuery, PERIODS } from './api'
 
 export default function DashboardPage() {
@@ -161,7 +162,7 @@ function Dashboard({ data }: { data: DashboardData }) {
                 <ActivityChart data={data.activity_series} />
               </div>
             </Card>
-            <BarList
+            <RankedBarsCard
               id="services"
               title="Répartition par service"
               unit="éléments"
@@ -169,8 +170,8 @@ function Dashboard({ data }: { data: DashboardData }) {
             />
           </div>
           <div className="grid gap-6 md:grid-cols-3">
-            <BarList id="types" title="Documents par type" unit="documents" rows={data.volumes.by_type} />
-            <BarList id="statuts" title="Documents par statut" unit="documents" rows={data.volumes.by_status} />
+            <DonutCard id="types" title="Documents par type" unit="documents" rows={data.volumes.by_type} />
+            <DonutCard id="statuts" title="Documents par statut" unit="documents" rows={data.volumes.by_status} />
             <BarList id="confidentialite" title="Par confidentialité" unit="éléments" rows={data.volumes.by_confidentiality} keepEmpty />
           </div>
           {data.storage && <Storage zones={data.storage} />}
@@ -207,11 +208,13 @@ function Kpi({
   const up = (delta ?? 0) >= 0
   return (
     <div className="bg-paper-surface px-5 py-4">
-      <div className="flex items-center gap-2 text-[13px] text-ink-3">
-        <Icon className="size-4" aria-hidden />
-        {label}
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[13px] text-ink-3">{label}</span>
+        <span className="flex size-9 items-center justify-center rounded-lg bg-brand-soft text-brand" aria-hidden>
+          <Icon className="size-[18px]" />
+        </span>
       </div>
-      <div className="mt-1 text-kpi font-semibold tabular-nums">{formatNumber(value)}</div>
+      <div className="-mt-1 text-kpi font-semibold tabular-nums">{formatNumber(value)}</div>
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ink-3">
         {delta !== undefined && delta !== null && (
           <span className={cn('inline-flex items-center gap-0.5 font-medium tabular-nums', up ? 'text-success' : 'text-danger')}>
