@@ -4,6 +4,7 @@ services:
   - type: web
     name: docflow-api
     runtime: docker
+    plan: free                 # mise en veille après 15 min d'inactivité ; disque effacé à chaque redéploiement
     dockerfilePath: ./docker/render/Dockerfile
     dockerContext: .
     healthCheckPath: /up
@@ -55,5 +56,6 @@ services:
 
 databases:
   - name: docflow-db
+    plan: free                 # base gratuite : expire au bout de 30 jours
     databaseName: docflow
     user: docflow
