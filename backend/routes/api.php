@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HealthController;
 use App\Modules\Archives\Http\Controllers\BoxController;
 use App\Modules\Archives\Http\Controllers\BoxIncidentController;
 use App\Modules\Archives\Http\Controllers\FolderController;
@@ -37,6 +38,8 @@ use Illuminate\Support\Facades\Route;
 | API REST DocFlow — préfixe /api/v1 (CDC §5.3). Le cookie CSRF s'obtient sur GET /sanctum/csrf-cookie.
 | Toute route authentifiée passe par : session Sanctum, durée de vie de session, 60 requêtes/minute.
 */
+
+Route::get('health', HealthController::class)->withoutMiddleware('throttle:api')->name('health');
 
 Route::middleware('throttle:login')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login']);
