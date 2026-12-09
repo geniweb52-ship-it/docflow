@@ -43,8 +43,22 @@ services:
         fromDatabase:
           name: docflow-db
           property: connectionString
+      # Courriels : Render gratuit bloque les ports SMTP 25/465/587 → fournisseur acceptant le port 2525 (ex. Brevo).
+      # « log » = courriels seulement écrits dans les journaux Render.
       - key: MAIL_MAILER
-        value: log
+        sync: false            # smtp (ou log)
+      - key: MAIL_HOST
+        sync: false            # ex. smtp-relay.brevo.com
+      - key: MAIL_PORT
+        sync: false            # 2525
+      - key: MAIL_USERNAME
+        sync: false            # identifiant SMTP fourni par Brevo
+      - key: MAIL_PASSWORD
+        sync: false            # clé SMTP fournie par Brevo
+      - key: MAIL_FROM_ADDRESS
+        sync: false            # expéditeur vérifié chez Brevo
+      - key: MAIL_FROM_NAME
+        value: DocFlow
       - key: DOCFLOW_OCR_DRIVER
         value: ocrmypdf
       # Pas d'antivirus ClamAV sur Render : fichiers acceptés sans analyse (journalisé). Démonstration seulement.
