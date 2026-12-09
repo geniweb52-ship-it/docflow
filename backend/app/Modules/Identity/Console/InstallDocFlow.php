@@ -38,8 +38,16 @@ class InstallDocFlow extends Command
         }
         $this->call('db:seed', ['--class' => AccessSeeder::class, '--force' => true]);
 
-        if (User::role('admin_fonctionnel')->exists()) {
+        if (User::role('admin_fonctionnel')->where('status', User::STATUS_ACTIVE)->exists()) {
             $this->info('Un administrateur existe déjà.');
+
+            return self::SUCCESS;
+        }
+        // Administrateur créé mais lien d'invitation perdu ou expiré : un nouveau lien à chaque démarrage, l'ancien cesse de fonctionner
+        $invited = User::role('admin_fonctionnel')->where('status', User::STATUS_INVITED)->orderBy('created_at')->first();
+        if ($invited !== null) {
+            $this->info("Administrateur « {$invited->username} » pas encore activé. Nouveau lien d’invitation, valable ".config('docflow.invitation_ttl_hours').' heures :');
+            $this->line($invitations->link($invited));
 
             return self::SUCCESS;
         }

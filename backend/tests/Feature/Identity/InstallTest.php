@@ -14,9 +14,16 @@ it('crée le premier administrateur invité, sans mot de passe, et affiche son l
         ->and($admin->password)->toBeNull()
         ->and($admin->getRoleNames()->all())->toBe(['admin_fonctionnel']);
 
-    // Relancée à chaque démarrage : ne crée rien de plus
-    $this->artisan('docflow:install', ['--admin-email' => 'autre@dcs.example'])->expectsOutputToContain('existe déjà')->assertSuccessful();
+    // Relancée à chaque démarrage tant que le compte n'est pas activé : nouveau lien, aucun autre compte
+    $this->artisan('docflow:install', ['--admin-email' => 'autre@dcs.example'])
+        ->expectsOutputToContain('pas encore activé')
+        ->expectsOutputToContain('/invitation?email=admin%40dcs.example&token=')
+        ->assertSuccessful();
     expect(User::query()->count())->toBe(1);
+
+    // Une fois le compte activé : plus de lien
+    $admin->forceFill(['status' => User::STATUS_ACTIVE])->save();
+    $this->artisan('docflow:install')->expectsOutputToContain('existe déjà')->doesntExpectOutputToContain('/invitation')->assertSuccessful();
 });
 
 it('ne réécrit pas les services modifiés par l’administration', function () {
