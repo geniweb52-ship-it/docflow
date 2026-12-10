@@ -28,6 +28,12 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
             {t('topbar.scan')}
           </Link>
         </Button>
+        {/* Téléphone : icône seule, pour garder le scan accessible depuis toutes les pages (tableau de bord compris) */}
+        <Button variant="ghost" size="icon" asChild className="sm:hidden">
+          <Link to="/scan" aria-label={t('topbar.scan')} title={t('topbar.scan')}>
+            <ScanLine className="size-5" />
+          </Link>
+        </Button>
         <Notifications />
         {me && (
           <Link to="/profil" className="ml-1 flex items-center gap-2 rounded-full py-1 pr-3 pl-1 hover:bg-paper-hover max-sm:pr-1" title={t('topbar.profile')}>
