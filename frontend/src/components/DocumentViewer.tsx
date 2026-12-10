@@ -63,8 +63,12 @@ function PdfView({ url, title, onDownload }: { url: string; title: string; onDow
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
   const [page, setPage] = useState(1)
-  const [scale, setScale] = useState(1.2)
+  const areaRef = useRef<HTMLDivElement>(null)
+  // null : ajusté à la largeur disponible (jamais plus de 120 %), pour qu'une page tienne sur un téléphone
+  const [scale, setScale] = useState<number | null>(null)
+  const [fitScale, setFitScale] = useState(1.2)
   const [error, setError] = useState(false)
+  const effectiveScale = scale ?? fitScale
 
   useEffect(() => {
     let cancelled = false
@@ -94,7 +98,12 @@ function PdfView({ url, title, onDownload }: { url: string; title: string; onDow
     if (!doc || !canvasRef.current) return
     let task: { cancel: () => void; promise: Promise<void> } | null = null
     void doc.getPage(page).then((p) => {
-      const viewport = p.getViewport({ scale: scale * (window.devicePixelRatio || 1) })
+      if (scale === null && areaRef.current) {
+        const available = areaRef.current.clientWidth - 32 // marge intérieure p-4
+        const fit = Math.max(0.3, Math.min(1.2, available / p.getViewport({ scale: 1 }).width))
+        if (Math.abs(fit - fitScale) > 0.01) return setFitScale(fit)
+      }
+      const viewport = p.getViewport({ scale: effectiveScale * (window.devicePixelRatio || 1) })
       const canvas = canvasRef.current!
       canvas.width = viewport.width
       canvas.height = viewport.height
@@ -103,7 +112,7 @@ function PdfView({ url, title, onDownload }: { url: string; title: string; onDow
       task.promise.catch(() => undefined)
     })
     return () => task?.cancel()
-  }, [doc, page, scale])
+  }, [doc, page, scale, fitScale, effectiveScale])
 
   if (error) return <div className="flex flex-1 items-center justify-center text-sm text-danger">{t('viewer.pdfError')}</div>
 
@@ -119,14 +128,14 @@ function PdfView({ url, title, onDownload }: { url: string; title: string; onDow
         <Button variant="ghost" size="icon" aria-label={t('viewer.nextPage')} disabled={!doc || page >= doc.numPages} onClick={() => setPage((p) => p + 1)}>
           <ChevronRight />
         </Button>
-        <Button variant="ghost" size="icon" aria-label={t('viewer.zoomOut')} onClick={() => setScale((s) => Math.max(0.5, s - 0.2))}>
+        <Button variant="ghost" size="icon" aria-label={t('viewer.zoomOut')} onClick={() => setScale(Math.max(0.3, effectiveScale - 0.2))}>
           <ZoomOut />
         </Button>
-        <Button variant="ghost" size="icon" aria-label={t('viewer.zoomIn')} onClick={() => setScale((s) => Math.min(3, s + 0.2))}>
+        <Button variant="ghost" size="icon" aria-label={t('viewer.zoomIn')} onClick={() => setScale(Math.min(3, effectiveScale + 0.2))}>
           <ZoomIn />
         </Button>
       </Toolbar>
-      <div className="flex-1 overflow-auto p-4">
+      <div ref={areaRef} className="flex-1 overflow-auto p-4">
         <canvas ref={canvasRef} role="img" aria-label={t('viewer.canvasLabel', { title, page })} className="mx-auto border border-line bg-paper-surface" onContextMenu={(e) => e.preventDefault()} />
       </div>
     </>
