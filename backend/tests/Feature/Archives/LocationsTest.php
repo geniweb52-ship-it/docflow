@@ -47,6 +47,15 @@ it('crée un niveau du type qui suit celui du parent, journalisé', function () 
     ])->assertCreated()->assertJsonPath('data.type', 'rayonnage')->assertJsonPath('data.capacity', null);
 });
 
+it('crée un site racine quand aucun parent n’est fourni', function () {
+    signIn(makeUser(['archiviste']))->postJson('/api/v1/locations', ['label' => 'Usine Rufisque', 'code' => 'usine-2'])
+        ->assertCreated()
+        ->assertJsonPath('data.type', 'site')
+        ->assertJsonPath('data.parent_id', null)
+        ->assertJsonPath('data.code', 'USINE-2')
+        ->assertJsonPath('data.capacity', null);
+});
+
 it('refuse un code en double ou invalide, une tablette sans capacité et un niveau sous une tablette', function () {
     $user = makeUser(['archiviste']);
 

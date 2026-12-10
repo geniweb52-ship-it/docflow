@@ -32,7 +32,7 @@ export default function LocationsPage() {
     return m
   }, [all])
 
-  const selectedId = sp.get('focus') ?? all.find((l) => l.type === 'zone')?.id ?? ''
+  const selectedId = sp.get('focus') ?? (all.find((l) => l.type === 'zone') ?? all[0])?.id ?? ''
   const selected = byId.get(selectedId)
   const ancestors = useMemo(() => {
     const out = new Set<string>()
@@ -64,7 +64,14 @@ export default function LocationsPage() {
   }
   const select = (id: string) => setSp({ focus: id }, { replace: true })
 
-  const [dialog, setDialog] = useState<{ mode: 'create' | 'edit'; target: Location } | null>(null)
+  const [dialog, setDialog] = useState<{ mode: 'create' | 'edit'; target: Location | null } | null>(null)
+  const addSite = (
+    <PermissionGate permission="location.manage">
+      <Button size="sm" variant="outline" onClick={() => setDialog({ mode: 'create', target: null })}>
+        <Plus /> Ajouter un site
+      </Button>
+    </PermissionGate>
+  )
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -76,7 +83,13 @@ export default function LocationsPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
           <Card aria-labelledby="tree-title" className="self-start">
-            <CardHeader titleId="tree-title" title="Arborescence" />
+            <CardHeader titleId="tree-title" title="Arborescence" action={all.length > 0 ? addSite : undefined} />
+            {all.length === 0 && (
+              <div className="space-y-3 px-5 pb-5 text-sm text-ink-3">
+                <p>Aucun emplacement pour l’instant. Commencez par créer un site (ex. : l’usine), puis ajoutez-y locaux, zones, rayonnages, travées et tablettes.</p>
+                {addSite}
+              </div>
+            )}
             <ul role="tree" aria-label="Emplacements" className="max-h-[70vh] overflow-y-auto px-3 pb-4">
               {(childrenOf.get(null) ?? []).map((l) => (
                 <TreeNode key={l.id} node={l} depth={0} childrenOf={childrenOf} isOpen={isOpen} toggle={toggle} selectedId={selectedId} onSelect={select} />
@@ -149,7 +162,7 @@ export default function LocationsPage() {
           )}
         </div>
       )}
-      {dialog && <LocationDialog key={`${dialog.mode}-${dialog.target.id}`} {...dialog} onClose={() => setDialog(null)} onCreated={select} />}
+      {dialog && <LocationDialog key={`${dialog.mode}-${dialog.target?.id ?? 'root'}`} {...dialog} onClose={() => setDialog(null)} onCreated={select} />}
     </div>
   )
 }
@@ -213,22 +226,24 @@ function TreeNode({
   )
 }
 
-function LocationDialog({ mode, target, onClose, onCreated }: { mode: 'create' | 'edit'; target: Location; onClose: () => void; onCreated: (id: string) => void }) {
+/** `target` : parent du niveau à créer (null = nouveau site) ou emplacement à modifier. */
+function LocationDialog({ mode, target, onClose, onCreated }: { mode: 'create' | 'edit'; target: Location | null; onClose: () => void; onCreated: (id: string) => void }) {
   const qc = useQueryClient()
-  const childType = mode === 'create' ? CHILD_TYPE[target.type]! : target.type
+  const childType: Location['type'] = mode === 'create' ? (target ? CHILD_TYPE[target.type]! : 'site') : target!.type
   const withCapacity = childType === 'tablette'
-  const schema = useMemo(() => locationSchema({ withCode: mode === 'create', withCapacity, minCapacity: mode === 'edit' ? target.occupied : undefined }), [mode, withCapacity, target.occupied])
+  const minCapacity = mode === 'edit' ? target?.occupied : undefined
+  const schema = useMemo(() => locationSchema({ withCode: mode === 'create', withCapacity, minCapacity }), [mode, withCapacity, minCapacity])
   type Form = { label: string; code?: string; capacity?: unknown }
   const { register, handleSubmit, setError, formState } = useForm<Form>({
     resolver: zodResolver(schema) as never,
-    defaultValues: { label: mode === 'edit' ? target.label : '', code: '', capacity: mode === 'edit' ? (target.capacity ?? '') : 8 },
+    defaultValues: { label: mode === 'edit' ? target!.label : '', code: '', capacity: mode === 'edit' ? (target!.capacity ?? '') : 8 },
   })
   const fe = formState.errors
   const m = useMutation({
     mutationFn: (v: Form) =>
       mode === 'create'
-        ? api.post<{ data: Location }>('/locations', { parent_id: target.id, label: v.label, code: v.code, capacity: withCapacity ? v.capacity : null })
-        : api.patch<{ data: Location }>(`/locations/${target.id}`, { label: v.label, ...(withCapacity && { capacity: v.capacity }) }),
+        ? api.post<{ data: Location }>('/locations', { parent_id: target?.id ?? null, label: v.label, code: v.code, capacity: withCapacity ? v.capacity : null })
+        : api.patch<{ data: Location }>(`/locations/${target!.id}`, { label: v.label, ...(withCapacity && { capacity: v.capacity }) }),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: locationsQuery.queryKey })
       toast(mode === 'create' ? `${LOCATION_TYPE_LABELS[childType]} ${r.data.code} créé(e).` : 'Emplacement mis à jour.')
@@ -239,7 +254,10 @@ function LocationDialog({ mode, target, onClose, onCreated }: { mode: 'create' |
   })
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={mode === 'create' ? `Nouveau niveau : ${LOCATION_TYPE_LABELS[childType].toLowerCase()}` : `Modifier ${target.code}`} description={mode === 'create' ? `Sous ${target.path_label}` : target.path_label}>
+      <DialogContent
+        title={mode === 'create' ? `Nouveau niveau : ${LOCATION_TYPE_LABELS[childType].toLowerCase()}` : `Modifier ${target!.code}`}
+        description={mode === 'create' ? (target ? `Sous ${target.path_label}` : 'Premier niveau de l’arborescence (ex. : usine, bâtiment).') : target!.path_label}
+      >
         <form noValidate className="space-y-4" onSubmit={handleSubmit((v) => m.mutate(v))}>
           <div>
             <Label htmlFor="loc-label">Libellé</Label>
@@ -249,7 +267,7 @@ function LocationDialog({ mode, target, onClose, onCreated }: { mode: 'create' |
           {mode === 'create' && (
             <div>
               <Label htmlFor="loc-code">Code unique (imprimé sur l’étiquette)</Label>
-              <Input id="loc-code" className="ref mt-1 h-11 uppercase" aria-invalid={!!fe.code} aria-describedby="loc-code-err" placeholder={`${target.code}-…`} {...register('code')} />
+              <Input id="loc-code" className="ref mt-1 h-11 uppercase" aria-invalid={!!fe.code} aria-describedby="loc-code-err" placeholder={target ? `${target.code}-…` : 'USINE'} {...register('code')} />
               <FieldError id="loc-code-err" message={fe.code?.message} />
             </div>
           )}

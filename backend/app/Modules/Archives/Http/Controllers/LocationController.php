@@ -33,7 +33,7 @@ class LocationController extends Controller
 
         $location = DB::transaction(function () use ($data, $type) {
             $location = Location::query()->create([
-                'parent_id' => $data['parent_id'],
+                'parent_id' => $data['parent_id'] ?? null,
                 'type' => $type,
                 'code' => $data['code'],
                 'label' => $data['label'],

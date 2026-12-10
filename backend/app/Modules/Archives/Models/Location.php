@@ -31,6 +31,8 @@ class Location extends Model
         'travee' => 'tablette',
     ];
 
+    public const TYPE_SITE = 'site';
+
     public const TYPE_SHELF = 'tablette';
 
     protected $fillable = ['parent_id', 'type', 'code', 'label', 'capacity'];
