@@ -59,6 +59,9 @@ services:
         sync: false            # expéditeur vérifié chez Brevo
       - key: MAIL_FROM_NAME
         value: DocFlow
+      # Alertes par courriel (prêts en retard, éliminations…) en plus de la cloche ; chaque utilisateur peut les couper dans son profil
+      - key: DOCFLOW_MAIL_NOTIFICATIONS
+        value: "true"
       - key: DOCFLOW_OCR_DRIVER
         value: ocrmypdf
       # Pas d'antivirus ClamAV sur Render : fichiers acceptés sans analyse (journalisé). Démonstration seulement.
