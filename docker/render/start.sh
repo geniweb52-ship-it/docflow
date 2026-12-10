@@ -13,4 +13,8 @@ as_app 'php artisan docflow:install --admin-email="$DOCFLOW_FIRST_ADMIN_EMAIL"'
 php-fpm -D
 as_app "php artisan queue:work --tries=3 --max-time=3600" &
 as_app "php artisan schedule:work" &
+# Jeu de démonstration (DOCFLOW_DEMO_DATA=true) : chargé une seule fois, en arrière-plan pour ne pas retarder le démarrage
+if [ "$DOCFLOW_DEMO_DATA" = "true" ]; then
+  as_app "php artisan docflow:demo-data" &
+fi
 exec nginx -g 'daemon off;'

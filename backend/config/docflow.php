@@ -27,6 +27,13 @@ return [
      * de développement relié à un vrai serveur SMTP n'écrive pas aux comptes de démonstration. Chaque utilisateur
      * peut aussi les couper dans son profil.
      */
+    /*
+     * Jeu de démonstration sur un serveur en ligne (docflow:demo-data, lancé au démarrage sur Render) : Store, boîtes,
+     * dossiers, prêts, inventaires, documents et éliminations fictifs, chargés une seule fois si la base n'a aucune boîte.
+     * Les personnes fictives ne peuvent pas se connecter. Jamais sur un serveur qui contient des archives réelles.
+     */
+    'demo_data' => (bool) env('DOCFLOW_DEMO_DATA', false),
+
     'notifications' => [
         'mail' => (bool) env('DOCFLOW_MAIL_NOTIFICATIONS', false),
     ],

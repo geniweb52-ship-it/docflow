@@ -17,6 +17,7 @@ final class AuditActions
         'auth.mfa_enable' => 'Activation MFA',
         'auth.password' => 'Changement de mot de passe',
         'user.create' => 'Création de compte',
+        'demo.seed' => 'Chargement du jeu de démonstration',
         'user.update' => 'Modification de compte',
         'user.rights' => 'Modification des droits',
         'user.suspend' => 'Suspension de compte (sessions révoquées)',

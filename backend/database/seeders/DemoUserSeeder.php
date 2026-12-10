@@ -7,6 +7,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Organization\Models\Service;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Comptes de démonstration, identiques à ceux de l'API simulée du frontend.
@@ -25,6 +26,21 @@ class DemoUserSeeder extends Seeder
             throw new \RuntimeException('Comptes de démonstration interdits hors développement.');
         }
 
+        $this->seedAccounts(publicCredentials: true);
+    }
+
+    /**
+     * Personnes fictives pour un serveur en ligne (docflow:demo-data) : elles portent les prêts, dépôts et inventaires
+     * de démonstration mais ne peuvent pas se connecter (mot de passe aléatoire jamais affiché, pas de MFA public).
+     * Le compte « admin » et tout compte déjà existant ne sont jamais modifiés.
+     */
+    public function seedPeopleWithoutAccess(): void
+    {
+        $this->seedAccounts(publicCredentials: false);
+    }
+
+    private function seedAccounts(bool $publicCredentials): void
+    {
         $all = Service::query()->pluck('code')->all();
         $accounts = [
             // identifiant, nom, service, rôles, intitulé, périmètre (services), niveau max, MFA
@@ -38,13 +54,20 @@ class DemoUserSeeder extends Seeder
             ['admin', 'Administrateur DocFlow', 'DIR', ['admin_fonctionnel', 'responsable_archives'], 'Administrateur', $all, 'secret', true],
         ];
 
-        $hash = Hash::make(self::PASSWORD);
+        $hash = Hash::make($publicCredentials ? self::PASSWORD : Str::random(64));
         $services = Service::query()->pluck('id', 'code');
         $levels = ConfidentialityLevel::query()->pluck('id', 'code');
 
         foreach ($accounts as [$username, $name, $service, $roles, $title, $scopeCodes, $level, $mfa]) {
+            if (! $publicCredentials && ($username === 'admin' || User::query()->where('username', $username)->exists())) {
+                continue;
+            }
+            $mfa = $mfa && $publicCredentials;
             $user = User::query()->firstOrNew(['username' => $username]);
-            $user->fill(['name' => $name, 'email' => "{$username}@dcs.example", 'title' => $title, 'service_id' => $services[$service], 'status' => User::STATUS_ACTIVE]);
+            $user->fill([
+                'name' => $name, 'email' => "{$username}@dcs.example", 'title' => $title, 'service_id' => $services[$service],
+                'status' => $publicCredentials ? User::STATUS_ACTIVE : User::STATUS_SUSPENDED,
+            ]);
             $user->forceFill([
                 'password' => $hash,
                 'mfa_secret' => $mfa ? self::MFA_SECRET : null,

@@ -67,6 +67,9 @@ services:
       # Pas d'antivirus ClamAV sur Render : fichiers acceptés sans analyse (journalisé). Démonstration seulement.
       - key: DOCFLOW_AV_DRIVER
         value: none
+      # Démonstration : Store, boîtes, dossiers, prêts, documents fictifs chargés au démarrage si la base n'a aucune boîte
+      - key: DOCFLOW_DEMO_DATA
+        value: "true"
       # Démonstration : tous les rôles ont toutes les permissions (mettre false pour revenir aux rôles du cahier des charges)
       - key: DOCFLOW_ALL_PERMISSIONS
         value: "true"

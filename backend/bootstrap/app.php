@@ -9,6 +9,7 @@ use App\Modules\Documents\Console\RunPendingOcr;
 use App\Modules\Documents\Console\VerifyDocumentIntegrity;
 use App\Modules\Identity\Console\InstallDocFlow;
 use App\Modules\Identity\Console\ReviewInactiveAccounts;
+use App\Modules\Identity\Console\SeedDemoData;
 use App\Modules\Identity\Console\ShowTotpCode;
 use App\Modules\Identity\Http\Middleware\EnsureSessionIsValid;
 use App\Modules\Identity\Http\Middleware\RequireMfaEnrolment;
@@ -28,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withCommands([VerifyAuditChain::class, ApplyDatabaseGrants::class, ShowTotpCode::class, RemindOverdueLoans::class, VerifyDocumentIntegrity::class, NotifyRetentionDue::class, RunPendingOcr::class, ExportReversibility::class, ReviewInactiveAccounts::class, InstallDocFlow::class])
+    ->withCommands([VerifyAuditChain::class, ApplyDatabaseGrants::class, ShowTotpCode::class, RemindOverdueLoans::class, VerifyDocumentIntegrity::class, NotifyRetentionDue::class, RunPendingOcr::class, ExportReversibility::class, ReviewInactiveAccounts::class, InstallDocFlow::class, SeedDemoData::class])
     ->withMiddleware(function (Middleware $middleware): void {
         // Session SPA par cookie et protection CSRF (Sanctum) pour les requêtes du frontend
         $middleware->statefulApi();
