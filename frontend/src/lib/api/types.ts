@@ -173,7 +173,7 @@ export interface Movement {
 }
 
 // ---------- Tableau de bord ----------
-export type TaskKind = 'pret' | 'elimination' | 'inventaire' | 'integrite' | 'comptes'
+export type TaskKind = 'pret' | 'remise' | 'retard' | 'retour' | 'conservation' | 'elimination' | 'inventaire' | 'integrite' | 'comptes'
 
 export type DashboardPeriod = '7j' | '30j' | 'mois' | '90j'
 export type StatusTone = 'success' | 'warning' | 'danger' | 'neutral'

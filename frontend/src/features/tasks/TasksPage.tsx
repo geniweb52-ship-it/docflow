@@ -12,12 +12,16 @@ import type { Task, TaskKind } from '@/lib/api/types'
 
 const KINDS: Record<TaskKind, { label: string; section: string; tone: BadgeTone }> = {
   integrite: { label: 'Intégrité', section: 'Alertes d’intégrité', tone: 'danger' },
+  retour: { label: 'Mes emprunts', section: 'Mes emprunts à rendre', tone: 'danger' },
+  retard: { label: 'Retard', section: 'Prêts en retard à relancer', tone: 'danger' },
   pret: { label: 'Prêt', section: 'Demandes de prêt à examiner', tone: 'primary' },
+  remise: { label: 'Remise', section: 'Prêts approuvés à remettre', tone: 'primary' },
+  conservation: { label: 'Conservation', section: 'Échéances de conservation', tone: 'warning' },
   elimination: { label: 'Élimination', section: 'Éliminations à valider', tone: 'warning' },
   inventaire: { label: 'Inventaire', section: 'Écarts d’inventaire', tone: 'neutral' },
   comptes: { label: 'Comptes', section: 'Revue des comptes', tone: 'warning' },
 }
-const ORDER: TaskKind[] = ['integrite', 'pret', 'elimination', 'inventaire', 'comptes']
+const ORDER: TaskKind[] = ['integrite', 'retour', 'retard', 'pret', 'remise', 'conservation', 'elimination', 'inventaire', 'comptes']
 
 /** File de travail de l'utilisateur : tout ce qui attend une action de sa part. */
 export default function TasksPage() {

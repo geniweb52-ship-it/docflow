@@ -11,17 +11,27 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Support\InactiveAccounts;
 use App\Modules\Reporting\Services\DashboardMetrics;
 use App\Modules\Retention\Models\Disposal;
+use App\Modules\Retention\Services\RetentionSchedule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
- * Tâches de l'utilisateur (GET /tasks), selon ses droits et son périmètre : demandes de prêt à valider,
- * propositions d'élimination qui attendent son avis, écarts d'inventaire, alertes d'intégrité.
+ * Tâches de l'utilisateur (GET /tasks), selon ses droits et son périmètre : demandes de prêt à valider, prêts à remettre,
+ * prêts en retard à relancer, ses propres emprunts à rendre, échéances de conservation atteintes, propositions
+ * d'élimination qui attendent son avis, écarts d'inventaire, alertes d'intégrité, comptes inactifs.
  */
 class TaskController extends Controller
 {
+    /** Un prêt en retard devient urgent au-delà de ce nombre de jours. */
+    private const URGENT_LATE_DAYS = 7;
+
+    /** Mes emprunts apparaissent dans mes tâches ce nombre de jours avant l'échéance. */
+    private const RETURN_SOON_DAYS = 3;
+
+    public function __construct(private readonly RetentionSchedule $schedule) {}
+
     public function index(Request $request, DashboardMetrics $metrics): JsonResponse
     {
         /** @var User $user */
@@ -34,6 +44,50 @@ class TaskController extends Controller
             foreach ($loans as $loan) {
                 $tasks[] = $this->task("l-{$loan->id}", 'pret', 'Demande de prêt — '.($loan->folder->title ?? $loan->box->title), $loan->reference,
                     'Service '.($loan->requester?->service->name ?? '—'), $this->dueLabel($loan->requested_at), false, 'Examiner', '/archives/prets?tab=demandes');
+            }
+        }
+
+        if ($user->can('loan.approve')) {
+            // Prêts approuvés : l'objet attend d'être remis à l'emprunteur
+            $approved = $metrics->loans($user)->where('status', Loan::APPROVED)
+                ->with(['box', 'folder', 'requester'])->orderBy('updated_at')->get();
+            foreach ($approved as $loan) {
+                $tasks[] = $this->task("r-{$loan->id}", 'remise', 'À remettre — '.($loan->folder->title ?? $loan->box->title), $loan->reference,
+                    'Pour '.($loan->requester->name ?? '—'), $this->dueLabel($loan->updated_at), false, 'Remettre', '/archives/prets?tab=demandes');
+            }
+
+            // Prêts sortis dont l'échéance est passée : relancer l'emprunteur (urgent au-delà d'une semaine)
+            $overdue = $metrics->loans($user)->overdue()->with(['box', 'folder', 'requester'])->orderBy('due_at')->get();
+            foreach ($overdue as $loan) {
+                $late = $loan->daysLate();
+                $tasks[] = $this->task("o-{$loan->id}", 'retard', 'Prêt en retard — '.($loan->folder->title ?? $loan->box->title), $loan->reference,
+                    'Emprunté par '.($loan->requester->name ?? '—'), "{$late} j de retard", $late >= self::URGENT_LATE_DAYS, 'Relancer', '/archives/prets?tab=retard');
+            }
+        }
+
+        if ($user->can('loan.request')) {
+            // Mes propres emprunts à rendre : en retard ou échéance dans les prochains jours
+            $mine = Loan::query()->where('requester_id', $user->id)->where('status', Loan::OUT)
+                ->where('due_at', '<=', Carbon::now()->addDays(self::RETURN_SOON_DAYS))
+                ->with(['box', 'folder'])->orderBy('due_at')->get();
+            foreach ($mine as $loan) {
+                $late = $loan->daysLate();
+                $tasks[] = $this->task("m-{$loan->id}", 'retour', 'À rendre — '.($loan->folder->title ?? $loan->box->title), $loan->reference,
+                    'Échéance le '.$loan->due_at->timezone((string) config('app.timezone'))->format('d/m/Y'),
+                    $late > 0 ? "{$late} j de retard" : 'Bientôt', $late > 0, 'Voir', '/archives/prets?tab=miennes');
+            }
+        }
+
+        if ($user->can('retention.view')) {
+            // Échéances atteintes, hors propositions en cours et gels juridiques : une seule tâche récapitulative
+            $now = Carbon::now();
+            $due = collect($this->schedule->itemsFor($user))
+                ->reject(fn (array $i) => $i['in_proposal'] || $i['legal_hold'])
+                ->filter(fn (array $i) => $i['due_at']->lte($now));
+            if ($due->isNotEmpty()) {
+                $count = $due->count();
+                $tasks[] = $this->task('c-echues', 'conservation', 'Échéances de conservation atteintes', $count.' élément'.($count > 1 ? 's' : ''),
+                    'Sort final à décider (élimination, tri ou versement)', $this->dueLabel(Carbon::parse($due->min('due_at'))), false, 'Traiter', '/conservation');
             }
         }
 

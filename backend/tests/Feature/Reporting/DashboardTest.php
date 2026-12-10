@@ -8,8 +8,10 @@ use App\Modules\Classification\Models\ConfidentialityLevel;
 use App\Modules\Classification\Models\DocumentType;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\DocumentVersion;
+use App\Modules\Identity\Models\User;
 use App\Modules\Organization\Models\Service;
 use App\Modules\Retention\Models\Disposal;
+use App\Modules\Retention\Models\RetentionRule;
 use Database\Seeders\DemoLocationSeeder;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
@@ -142,6 +144,53 @@ it('liste les tâches selon les droits : prêts à valider et éliminations en a
 
     $disposal->approvals()->create(['approver_id' => $approver->id, 'decision' => 'approve', 'comment' => 'Conforme', 'decided_at' => now()]);
     signIn($approver)->getJson('/api/v1/tasks')->assertJsonCount(1, 'data');
+});
+
+it('ajoute aux tâches les prêts à remettre, les retards à relancer et les emprunts à rendre', function () {
+    $this->seed(DemoLocationSeeder::class);
+    $agent = makeUser(['agent']);
+    $other = makeUser(['agent']);
+    $manager = makeUser(['responsable_archives'], mfa: true);
+    $loan = fn (string $reference, string $status, $due, ?User $by = null) => Loan::query()->create([
+        'reference' => $reference, 'box_id' => makeBox()->id, 'requester_id' => ($by ?? $agent)->id, 'reason' => 'Contrôle',
+        'status' => $status, 'requested_at' => now()->subDays(20), 'out_at' => $status === Loan::OUT ? now()->subDays(15) : null, 'due_at' => $due,
+    ]);
+    $loan('PRT-2026-0010', Loan::APPROVED, now()->addDays(10));
+    $loan('PRT-2026-0011', Loan::OUT, now()->subDays(10)->startOfDay()); // 10 j de retard : urgent
+    $loan('PRT-2026-0012', Loan::OUT, now()->addDays(2)); // échéance proche
+    $loan('PRT-2026-0013', Loan::OUT, now()->addDays(20)); // échéance lointaine : rien
+    $loan('PRT-2026-0014', Loan::OUT, now()->subDays(2)->startOfDay(), $other); // emprunt d'un autre
+
+    $managerTasks = collect(signIn($manager)->getJson('/api/v1/tasks')->assertOk()->json('data'));
+    expect($managerTasks->where('kind', 'remise')->pluck('reference')->all())->toBe(['PRT-2026-0010'])
+        ->and($managerTasks->where('kind', 'retard')->pluck('reference')->values()->all())->toBe(['PRT-2026-0011', 'PRT-2026-0014'])
+        ->and($managerTasks->firstWhere('reference', 'PRT-2026-0011'))->toMatchArray(['urgent' => true, 'due_label' => '10 j de retard', 'action' => 'Relancer'])
+        ->and($managerTasks->firstWhere('reference', 'PRT-2026-0014')['urgent'])->toBeFalse()
+        ->and($managerTasks->where('kind', 'retour'))->toBeEmpty();
+
+    $agentTasks = collect(signIn($agent)->getJson('/api/v1/tasks')->assertOk()->json('data'));
+    expect($agentTasks->pluck('kind')->unique()->values()->all())->toBe(['retour'])
+        ->and($agentTasks->pluck('reference')->all())->toBe(['PRT-2026-0011', 'PRT-2026-0012'])
+        ->and($agentTasks->first())->toMatchArray(['urgent' => true, 'due_label' => '10 j de retard'])
+        ->and($agentTasks->last())->toMatchArray(['urgent' => false, 'due_label' => 'Bientôt', 'href' => '/archives/prets?tab=miennes']);
+});
+
+it('résume dans les tâches les échéances de conservation atteintes, pour qui consulte la conservation', function () {
+    $this->seed(DemoLocationSeeder::class);
+    $rule = RetentionRule::query()->create(['category' => 'Pièces comptables', 'duration_months' => 120, 'trigger_event' => 'Clôture', 'final_disposition' => 'elimination', 'approved_by' => 'Direction générale', 'approved_at' => now()]);
+    $manager = makeUser(['responsable_archives'], mfa: true);
+    $tasksOf = fn (User $user) => collect(signIn($user)->getJson('/api/v1/tasks')->assertOk()->json('data'))->where('kind', 'conservation')->values();
+
+    expect($tasksOf($manager))->toBeEmpty();
+
+    // Deux boîtes closes en 2010 et 2012, conservées 10 ans : échues ; une boîte de 2024 : pas encore
+    foreach ([2010, 2012, 2024] as $year) {
+        makeBox(attributes: ['retention_rule_id' => $rule->id, 'date_from' => "{$year}-01-01", 'date_to' => "{$year}-12-31"]);
+    }
+
+    expect($tasksOf($manager))->toHaveCount(1)
+        ->and($tasksOf($manager)->first())->toMatchArray(['reference' => '2 éléments', 'due_label' => '31/12', 'action' => 'Traiter', 'href' => '/conservation'])
+        ->and($tasksOf(makeUser(['agent'])))->toBeEmpty();
 });
 
 /** @param  array<string, mixed>  $attributes */

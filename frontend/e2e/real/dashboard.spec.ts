@@ -24,7 +24,7 @@ test('le tableau de bord et les tâches suivent le périmètre et les droits', a
   await logout(page)
   await login(page, 'a.ndiaye', { mfa: true })
   await page.goto('/')
-  await expect(page.getByText('Demandes de prêt à valider')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Tâches en attente' }).getByText('Demandes de prêt à valider')).toBeVisible()
   expect(await page.getByRole('list', { name: 'Répartition par service' }).getByRole('listitem').count()).toBeGreaterThan(1)
   await page.goto('/taches')
   await expect(page.getByRole('heading', { name: 'Demandes de prêt à examiner' })).toBeVisible()
