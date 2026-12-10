@@ -1,5 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Pencil } from 'lucide-react'
 import { useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { Link, useParams } from 'react-router'
 import { AuditTimeline } from '@/components/AuditTimeline'
 import { Breadcrumb } from '@/components/Breadcrumb'
@@ -7,18 +10,25 @@ import { DescriptionList, PageHeader } from '@/components/PageHeader'
 import { PermissionGate } from '@/components/PermissionGate'
 import { EmptyState, ErrorState, Loading } from '@/components/QueryState'
 import { ConfidentialityBadge, DocumentStatusBadge, FolderStatusBadge, LoanStatusBadge } from '@/components/StatusBadge'
+import { toast } from '@/components/toast'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { FieldError, Input, Label } from '@/components/ui/input'
 import { Table, Td, Th } from '@/components/ui/table'
 import { api } from '@/lib/api/client'
+import { errorMessage } from '@/lib/api/errors'
 import type { Folder } from '@/lib/api/types'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { applyApiErrors } from '@/lib/forms'
 import { LoanRequestDialog } from './LoanRequestDialog'
+import { folderSchema, type FolderForm } from './schemas'
 
 export default function FolderDetailPage() {
   const { id = '' } = useParams()
   const query = useQuery({ queryKey: ['folders', id], queryFn: ({ signal }) => api.get<{ data: Folder }>(`/folders/${encodeURIComponent(id)}`, undefined, signal).then((r) => r.data) })
   const [loanOpen, setLoanOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
   if (query.isPending) return <Loading />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   const f = query.data
@@ -41,11 +51,18 @@ export default function FolderDetailPage() {
           </>
         }
         actions={
-          <PermissionGate permission="loan.request">
-            <Button onClick={() => setLoanOpen(true)} disabled={!!activeLoan || f.status !== 'en_place'} title={activeLoan ? `Prêt ${activeLoan.reference} en cours` : undefined}>
-              Demander un prêt
-            </Button>
-          </PermissionGate>
+          <>
+            <PermissionGate permission="box.update">
+              <Button variant="outline" onClick={() => setEditOpen(true)}>
+                <Pencil /> Modifier
+              </Button>
+            </PermissionGate>
+            <PermissionGate permission="loan.request">
+              <Button onClick={() => setLoanOpen(true)} disabled={!!activeLoan || f.status !== 'en_place'} title={activeLoan ? `Prêt ${activeLoan.reference} en cours` : undefined}>
+                Demander un prêt
+              </Button>
+            </PermissionGate>
+          </>
         }
       />
 
@@ -168,7 +185,54 @@ export default function FolderDetailPage() {
           </Card>
         </div>
       </div>
+      {editOpen && <EditFolderDialog folder={f} onClose={() => setEditOpen(false)} />}
       {loanOpen && <LoanRequestDialog target={{ folder_id: f.id }} description={`${f.reference} · ${f.title}`} onClose={() => setLoanOpen(false)} onDone={() => void query.refetch()} />}
     </div>
+  )
+}
+
+function EditFolderDialog({ folder, onClose }: { folder: Folder; onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const { register, handleSubmit, setError, formState } = useForm<FolderForm>({
+    resolver: zodResolver(folderSchema),
+    defaultValues: { title: folder.title, dates_label: folder.dates_label ?? '' },
+  })
+  const e = formState.errors
+  const mutation = useMutation({
+    mutationFn: (v: FolderForm) => api.patch<{ data: Folder }>(`/folders/${folder.id}`, v),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['folders', folder.id] })
+      void queryClient.invalidateQueries({ queryKey: ['boxes', folder.box.id] })
+      toast(`Dossier ${folder.reference} mis à jour.`)
+      onClose()
+    },
+    onError: (err) => applyApiErrors(err, setError),
+  })
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent title={`Modifier ${folder.reference}`} description={`Dans ${folder.box.reference}`}>
+        <form noValidate className="space-y-4" onSubmit={handleSubmit((v) => mutation.mutate(v))}>
+          <div>
+            <Label htmlFor="ef-title">Intitulé</Label>
+            <Input id="ef-title" className="mt-1 h-11" aria-invalid={!!e.title} aria-describedby="ef-title-err" {...register('title')} />
+            <FieldError id="ef-title-err" message={e.title?.message} />
+          </div>
+          <div>
+            <Label htmlFor="ef-dates">Dates (ex. 01–12/2019)</Label>
+            <Input id="ef-dates" className="mt-1 h-11" aria-invalid={!!e.dates_label} aria-describedby="ef-dates-err" {...register('dates_label')} />
+            <FieldError id="ef-dates-err" message={e.dates_label?.message} />
+          </div>
+          {mutation.isError && !e.title && !e.dates_label && <p className="text-sm text-danger">{errorMessage(mutation.error)}</p>}
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={onClose}>
+              Annuler
+            </Button>
+            <Button type="submit" disabled={mutation.isPending}>
+              Enregistrer
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -145,6 +145,7 @@ Route::middleware(['auth:sanctum', 'session.valid'])->group(function () {
         Route::post('inventories/{inventory}/close', [InventoryController::class, 'close'])->whereUuid('inventory');
         Route::get('inventories/{inventory}/report', [InventoryController::class, 'report'])->whereUuid('inventory');
         Route::get('folders/{folder}', [FolderController::class, 'show'])->whereUuid('folder');
+        Route::patch('folders/{folder}', [FolderController::class, 'update'])->whereUuid('folder');
         Route::get('scan/{code}', ScanController::class)->where('code', '[A-Za-z0-9-]{1,40}');
 
         Route::get('audit-events', [AuditEventController::class, 'index']);

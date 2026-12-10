@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Archives\Models\Box;
 use App\Modules\Archives\Models\Folder;
 use App\Modules\Archives\Models\Location;
 use App\Modules\Audit\Models\AuditEvent;
@@ -123,6 +124,29 @@ it('ajoute un dossier dans une boîte et l’affiche dans sa fiche et son histor
 
     signIn($user)->postJson("/api/v1/boxes/{$box->id}/folders", ['title' => 'x'])->assertStatus(422)->assertJsonPath('errors.title.0', 'Intitulé obligatoire.');
     signIn(makeUser(['agent']))->postJson("/api/v1/boxes/{$box->id}/folders", ['title' => 'Avenants'])->assertForbidden();
+});
+
+it('modifie l’intitulé et les dates d’un dossier, journalisé ; refuse sans droit, hors périmètre ou boîte éliminée', function () {
+    $box = makeBox();
+    $folder = Folder::query()->create(['box_id' => $box->id, 'reference' => 'DCS-DOS-2019-000900', 'title' => 'Avenants', 'dates_label' => '2019', 'confidentiality_level_id' => $box->confidentiality_level_id]);
+    $user = makeUser(['archiviste']);
+
+    signIn($user)->patchJson("/api/v1/folders/{$folder->id}", ['title' => ' Avenants signés ', 'dates_label' => '01–06/2019'])
+        ->assertOk()
+        ->assertJsonPath('data.title', 'Avenants signés')
+        ->assertJsonPath('data.dates_label', '01–06/2019')
+        ->assertJsonPath('data.history.0.title', 'Modification');
+    expect(AuditEvent::query()->where('action', 'folder.update')->value('context'))
+        ->toMatchArray(['Intitulé' => 'Avenants → Avenants signés', 'Dates' => '2019 → 01–06/2019']);
+
+    signIn($user)->patchJson("/api/v1/folders/{$folder->id}", ['title' => 'x'])->assertStatus(422)->assertJsonPath('errors.title.0', 'Intitulé obligatoire.');
+    signIn(makeUser(['agent']))->patchJson("/api/v1/folders/{$folder->id}", ['title' => 'Avenants'])->assertForbidden();
+    $hidden = makeBox('RH', 'confidentiel');
+    $hiddenFolder = Folder::query()->create(['box_id' => $hidden->id, 'reference' => 'DCS-DOS-2019-000901', 'title' => 'Paie', 'confidentiality_level_id' => $hidden->confidentiality_level_id]);
+    signIn(makeUser(['archiviste'], 'ACH', 'interne'))->patchJson("/api/v1/folders/{$hiddenFolder->id}", ['title' => 'Paie 2019'])->assertForbidden();
+
+    $box->update(['status' => Box::STATUS_DESTROYED]);
+    signIn($user)->patchJson("/api/v1/folders/{$folder->id}", ['title' => 'Avenants 2019'])->assertStatus(409);
 });
 
 it('résout un code scanné : boîte, dossier, tablette ; refuse un code inconnu ou hors périmètre', function () {

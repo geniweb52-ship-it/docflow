@@ -40,6 +40,7 @@ final class AuditActions
         'box.incident' => 'Incident matériel signalé',
         'box.incident_resolved' => 'Incident matériel traité',
         'folder.create' => 'Création de dossier',
+        'folder.update' => 'Modification de dossier',
         'label.print' => 'Impression d’étiquette',
         'movement.create' => 'Déplacement de boîte',
         'loan.request' => 'Demande de prêt',

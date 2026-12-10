@@ -25,6 +25,7 @@ class ArchiveHistory
         'box.incident' => ['update', 'Incident matériel signalé'],
         'box.incident_resolved' => ['update', 'Incident matériel traité'],
         'folder.create' => ['update', 'Dossier ajouté'],
+        'folder.update' => ['update', 'Modification'],
         'label.print' => ['label', 'Étiquette imprimée'],
         'movement.create' => ['movement', 'Déplacement'],
         'loan.checkout' => ['loan_out', 'Prêt sorti'],
