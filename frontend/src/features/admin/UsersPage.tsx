@@ -20,6 +20,7 @@ import { FieldError, Input, Label, Select } from '@/components/ui/input'
 import { Table, Td, Th } from '@/components/ui/table'
 import { useMe } from '@/features/auth/api'
 import { servicesQuery } from '@/features/common/referentials'
+import { usePageSize } from '@/lib/usePageSize'
 import { api } from '@/lib/api/client'
 import { errorMessage, isApiError } from '@/lib/api/errors'
 import type { AdminUser, ListResponse, Permission, Role } from '@/lib/api/types'
@@ -45,9 +46,10 @@ export default function UsersPage() {
   const [editing, setEditing] = useState<AdminUser | 'new' | null>(null)
   const [action, setAction] = useState<{ user: AdminUser; kind: Action } | null>(null)
   const roles = useQuery(rolesQuery)
+  const perPage = usePageSize(25)
   const query = useQuery({
-    queryKey: ['admin', 'users', values, page],
-    queryFn: ({ signal }) => api.get<ListResponse<AdminUser>>('/admin/users', { ...values, page, per_page: 25 }, signal),
+    queryKey: ['admin', 'users', values, page, perPage],
+    queryFn: ({ signal }) => api.get<ListResponse<AdminUser>>('/admin/users', { ...values, page, per_page: perPage }, signal),
     placeholderData: keepPreviousData,
   })
   const act = useMutation({

@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { FieldError, Input, Label, Select } from '@/components/ui/input'
 import { servicesQuery } from '@/features/common/referentials'
+import { usePageSize } from '@/lib/usePageSize'
 import { api } from '@/lib/api/client'
 import { errorMessage, isApiError } from '@/lib/api/errors'
 import { downloadFile } from '@/lib/api/files'
@@ -87,9 +88,10 @@ export default function BoxesPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const services = useQuery(servicesQuery)
   const locations = useQuery(locationsQuery)
+  const perPage = usePageSize(25)
   const query = useQuery({
-    queryKey: ['boxes', 'list', values, page],
-    queryFn: ({ signal }) => api.get<ListResponse<BoxSummary>>('/boxes', { ...values, page, per_page: 25 }, signal),
+    queryKey: ['boxes', 'list', values, page, perPage],
+    queryFn: ({ signal }) => api.get<ListResponse<BoxSummary>>('/boxes', { ...values, page, per_page: perPage }, signal),
     placeholderData: keepPreviousData,
   })
   const selectedIds = Object.keys(selection).filter((k) => selection[k])

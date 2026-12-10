@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input, Select } from '@/components/ui/input'
+import { usePageSize } from '@/lib/usePageSize'
 import { api } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { useCan } from '@/features/auth/api'
@@ -62,9 +63,10 @@ export default function AuditPage() {
   const [draft, setDraft] = useState(values.q)
   const [detail, setDetail] = useState<AuditEvent | null>(null)
   const facets = useQuery({ queryKey: ['audit', 'facets'], queryFn: ({ signal }) => api.get<{ data: Facets }>('/audit-events/facets', undefined, signal).then((r) => r.data), staleTime: 60_000 })
+  const perPage = usePageSize(50)
   const query = useQuery({
-    queryKey: ['audit', 'events', values, page],
-    queryFn: ({ signal }) => api.get<ListResponse<AuditEvent>>('/audit-events', { ...values, page, per_page: 50 }, signal),
+    queryKey: ['audit', 'events', values, page, perPage],
+    queryFn: ({ signal }) => api.get<ListResponse<AuditEvent>>('/audit-events', { ...values, page, per_page: perPage }, signal),
     placeholderData: keepPreviousData,
   })
   const verify = useMutation({

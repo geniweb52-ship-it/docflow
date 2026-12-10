@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Select } from '@/components/ui/input'
 import { documentTypesQuery, servicesQuery } from '@/features/common/referentials'
+import { usePageSize } from '@/lib/usePageSize'
 import { api } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { downloadFile } from '@/lib/api/files'
@@ -57,9 +58,10 @@ export default function DocumentsPage() {
   const [draft, setDraft] = useState(values.q)
   const types = useQuery(documentTypesQuery)
   const services = useQuery(servicesQuery)
+  const perPage = usePageSize(25)
   const query = useQuery({
-    queryKey: ['documents', 'list', values, page],
-    queryFn: ({ signal }) => api.get<ListResponse<DocumentSummary>>('/documents', { ...values, page, per_page: 25 }, signal),
+    queryKey: ['documents', 'list', values, page, perPage],
+    queryFn: ({ signal }) => api.get<ListResponse<DocumentSummary>>('/documents', { ...values, page, per_page: perPage }, signal),
     placeholderData: keepPreviousData,
   })
   const exporting = useMutation({

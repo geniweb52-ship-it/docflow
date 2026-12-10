@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { FieldError, Input, Label, Select } from '@/components/ui/input'
 import { useCan } from '@/features/auth/api'
+import { usePageSize } from '@/lib/usePageSize'
 import { api } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { downloadFile } from '@/lib/api/files'
@@ -41,9 +42,10 @@ export default function LoansPage() {
   const [action, setAction] = useState<Action | null>(null)
   const qc = useQueryClient()
 
+  const perPage = usePageSize(20)
   const query = useQuery({
-    queryKey: ['loans', values, page],
-    queryFn: ({ signal }) => api.get<ListResponse<Loan> & { counts: Record<Tab, number> }>('/loans', { ...values, page, per_page: 20 }, signal),
+    queryKey: ['loans', values, page, perPage],
+    queryFn: ({ signal }) => api.get<ListResponse<Loan> & { counts: Record<Tab, number> }>('/loans', { ...values, page, per_page: perPage }, signal),
     placeholderData: keepPreviousData,
   })
   const remind = useMutation({

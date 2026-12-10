@@ -22,6 +22,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { FieldError, Input, Label } from '@/components/ui/input'
 import { Table, Td, Th } from '@/components/ui/table'
 import { useMe } from '@/features/auth/api'
+import { usePageSize } from '@/lib/usePageSize'
 import { api } from '@/lib/api/client'
 import { errorMessage, isApiError } from '@/lib/api/errors'
 import { applyApiErrors } from '@/lib/forms'
@@ -93,9 +94,10 @@ function DueTab({ scope, page, sort, onSort, onPage, onProposed }: { scope: 'ech
   const [selection, setSelection] = useState<RowSelectionState>({})
   const [open, setOpen] = useState(false)
   const { register, handleSubmit, setError, reset, formState } = useForm<ProposalForm>({ resolver: zodResolver(proposalSchema), defaultValues: { title: '' } })
+  const perPage = usePageSize(25)
   const query = useQuery({
-    queryKey: ['retention', 'due', scope, sort, page],
-    queryFn: ({ signal }) => api.get<ListResponse<RetentionDueItem>>('/retention/due', { scope, sort, page, per_page: 25 }, signal),
+    queryKey: ['retention', 'due', scope, sort, page, perPage],
+    queryFn: ({ signal }) => api.get<ListResponse<RetentionDueItem>>('/retention/due', { scope, sort, page, per_page: perPage }, signal),
     placeholderData: keepPreviousData,
   })
   const ids = Object.keys(selection).filter((k) => selection[k])
