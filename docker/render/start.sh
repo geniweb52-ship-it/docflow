@@ -5,7 +5,8 @@ set -e
 cd /var/www/backend
 as_app() { su www-data -s /bin/sh -c "$1"; }
 
-as_app "php artisan config:cache"
+# Configuration, routes, événements et vues mis en cache : chaque requête évite de les recalculer
+as_app "php artisan optimize"
 as_app "php artisan migrate --force"
 # Sans effet si tout est en place ; sinon le lien d'invitation de l'administrateur s'affiche dans les journaux Render
 as_app 'php artisan docflow:install --admin-email="$DOCFLOW_FIRST_ADMIN_EMAIL"'

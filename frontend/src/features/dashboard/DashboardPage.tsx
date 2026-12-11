@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { lazy, Suspense } from 'react'
 import {
   Archive,
   Bell,
@@ -33,16 +34,23 @@ import { api } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
 import { documentTypesQuery, servicesQuery } from '@/features/common/referentials'
 import { downloadFile } from '@/lib/api/files'
-import type { DashboardData, DashboardPeriod } from '@/lib/api/types'
+import type { DashboardData, DashboardPeriod, DashboardVolume } from '@/lib/api/types'
 import { formatBytes, formatDateTime, formatLongDate, formatNumber } from '@/lib/format'
 import { useUrlState } from '@/lib/useUrlState'
 import { cn } from '@/lib/utils'
 import { SERIES_COLORS } from '@/components/charts/palette'
-import { ActivityChart } from './ActivityChart'
-import { DonutCard } from './DashboardCharts'
 import { type DashboardFilters, dashboardParams, dashboardQuery, PERIODS } from './api'
 
+// Recharts (≈ 130 ko compressés) arrive dans un fichier à part : les indicateurs s'affichent sans l'attendre.
+// Le téléchargement démarre dès l'ouverture de la page, en même temps que l'appel à l'API.
+const loadActivityChart = () => import('./ActivityChart')
+const loadDonutCard = () => import('./DashboardCharts')
+const ActivityChart = lazy(() => loadActivityChart().then((m) => ({ default: m.ActivityChart })))
+const DonutCard = lazy(() => loadDonutCard().then((m) => ({ default: m.DonutCard })))
+
 export default function DashboardPage() {
+  void loadActivityChart()
+  void loadDonutCard()
   const { values, set } = useUrlState(['periode', 'service', 'type'] as const, { periode: 'mois' })
   const period = (PERIODS.some((p) => p.key === values.periode) ? values.periode : 'mois') as DashboardPeriod
   const filters: DashboardFilters = { period, service: values.service, type: values.type }
@@ -160,10 +168,12 @@ function Dashboard({ data }: { data: DashboardData }) {
         <Card aria-labelledby="activity-title" className="min-w-0 lg:col-span-2">
           <CardHeader titleId="activity-title" title="Activité documentaire" action={<span className="text-meta text-ink-3">{data.period.label}</span>} />
           <div className="px-4 pb-4 sm:px-5">
-            <ActivityChart data={data.activity_series} />
+            <Suspense fallback={<div className="h-[296px] animate-pulse rounded-md bg-paper-hover" aria-hidden />}>
+              <ActivityChart data={data.activity_series} />
+            </Suspense>
           </div>
         </Card>
-        <DonutCard id="services" title="Répartition par service" unit="éléments" rows={data.by_service.map((r) => ({ key: r.service, label: r.service, count: r.count }))} />
+        <ServicesDonut rows={data.by_service.map((r) => ({ key: r.service, label: r.service, count: r.count }))} />
       </div>
 
       <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-3">
@@ -178,6 +188,24 @@ function Dashboard({ data }: { data: DashboardData }) {
 
       <Alerts overdue={data.overdue} pending={data.pending} />
     </>
+  )
+}
+
+function ServicesDonut({ rows }: { rows: DashboardVolume[] }) {
+  const title = 'Répartition par service'
+  return (
+    <Suspense
+      fallback={
+        <Card aria-labelledby="services-title">
+          <CardHeader titleId="services-title" title={title} />
+          <div className="px-5 pb-5">
+            <div className="mx-auto h-40 w-40 animate-pulse rounded-full bg-paper-hover" aria-hidden />
+          </div>
+        </Card>
+      }
+    >
+      <DonutCard id="services" title={title} unit="éléments" rows={rows} />
+    </Suspense>
   )
 }
 
